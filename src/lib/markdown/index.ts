@@ -17,7 +17,9 @@
  *     (the source is kept in a `data-source` attribute)
  * The HTML is always sanitised (no scripts, no event handlers).
  */
+import { settings } from "../core/settings.svelte";
 import type { OutlineItem } from "../core/types";
+import { extractOutline as extractOutlineImpl } from "./outline";
 
 export { default as Preview } from "./Preview.svelte";
 
@@ -51,12 +53,28 @@ export interface RenderResult {
 
 /** Options derived from the user settings (`settings.value.markdown`). */
 export function optionsFromSettings(): RenderOptions {
-  throw new Error("not implemented");
+  const m = settings.value.markdown;
+  return {
+    math: m.math,
+    mermaid: m.mermaid,
+    emoji: m.emoji,
+    footnotes: m.footnotes,
+    callouts: m.callouts,
+    toc: m.toc,
+    breaks: m.breaks,
+    linkify: m.linkify,
+    typographer: m.typographer,
+    sourceMap: false,
+    mathOutput: "htmlAndMathml",
+    resolveUrl: null,
+  };
 }
 
 /** Render Markdown to sanitised HTML. Lazily loads what the options need (KaTeX...). */
-export async function renderMarkdown(_source: string, _options?: Partial<RenderOptions>): Promise<RenderResult> {
-  throw new Error("not implemented");
+export async function renderMarkdown(source: string, options?: Partial<RenderOptions>): Promise<RenderResult> {
+  // markdown-it and its plugins live in their own chunk: they are not part of the main bundle.
+  const { render } = await import("./render");
+  return render(source, { ...optionsFromSettings(), ...options });
 }
 
 /**
@@ -64,8 +82,10 @@ export async function renderMarkdown(_source: string, _options?: Partial<RenderO
  * renders Mermaid diagrams (lazy-loaded). Safe to call repeatedly on the same
  * element (already processed nodes are skipped).
  */
-export async function enhance(_root: HTMLElement, _options?: { theme?: "light" | "dark" }): Promise<void> {
-  throw new Error("not implemented");
+export async function enhance(root: HTMLElement, options?: { theme?: "light" | "dark" }): Promise<void> {
+  if (!root.querySelector(".mermaid-diagram[data-source]")) return;
+  const { enhanceMermaid } = await import("./mermaid");
+  await enhanceMermaid(root, options?.theme ?? "light");
 }
 
 /**
@@ -74,15 +94,29 @@ export async function enhance(_root: HTMLElement, _options?: { theme?: "light" |
  * Call `dispose()` when done.
  */
 export async function renderDocument(
-  _source: string,
-  _options?: Partial<RenderOptions> & { theme?: "light" | "dark" },
+  source: string,
+  options?: Partial<RenderOptions> & { theme?: "light" | "dark" },
 ): Promise<RenderResult & { element: HTMLElement; dispose: () => void }> {
-  throw new Error("not implemented");
+  const { theme = "light", ...renderOptions } = options ?? {};
+  const result = await renderMarkdown(source, renderOptions);
+  const element = document.createElement("div");
+  element.className = "markdown-body";
+  element.dataset.scheme = theme;
+  element.style.cssText = "position:fixed;left:-100000px;top:0;width:800px;visibility:hidden;pointer-events:none";
+  element.innerHTML = result.html;
+  document.body.appendChild(element);
+  try {
+    await enhance(element, { theme });
+  } catch (error) {
+    element.remove();
+    throw error;
+  }
+  return { ...result, element, dispose: () => element.remove() };
 }
 
 /** Fast heading extraction straight from the source (ignores fenced code). */
-export function extractOutline(_source: string): OutlineItem[] {
-  return [];
+export function extractOutline(source: string): OutlineItem[] {
+  return extractOutlineImpl(source);
 }
 
 /**
@@ -90,6 +124,7 @@ export function extractOutline(_source: string): OutlineItem[] {
  * KaTeX layout, structural rules. `fontBaseUrl` rewrites KaTeX font URLs
  * (pass null to drop @font-face rules, e.g. for MathML-only exports).
  */
-export async function getBaseCss(_options?: { fontBaseUrl?: string | null }): Promise<string> {
-  return "";
+export async function getBaseCss(options?: { fontBaseUrl?: string | null }): Promise<string> {
+  const { buildBaseCss } = await import("./css");
+  return buildBaseCss(options);
 }
