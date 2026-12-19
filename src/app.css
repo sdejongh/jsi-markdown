@@ -48,7 +48,7 @@
   /* Text */
   --color-text: #1a1f2b;
   --color-text-muted: #5b6474;
-  --color-text-faint: #8b93a1;
+  --color-text-faint: #6c7584;
   --color-text-disabled: #b3b9c4;
 
   /* Accent and status */
@@ -103,6 +103,28 @@
   --syntax-variable: #1a1f2b;
   --syntax-operator: #5b6474;
   --syntax-constant: #b76b01;
+
+  /* Shell (added by the UI module) */
+  --size-topbar: 2.5rem;
+  --size-statusbar: 1.625rem;
+  --size-toolbar: 2.25rem;
+  --size-control: 1.875rem;
+  --size-control-sm: 1.5rem;
+  --size-icon: 1rem;
+  --size-icon-sm: 0.875rem;
+  --radius-xl: 0.75rem;
+  --color-bg-chrome: #f6f7f9;
+  --color-bg-input: #ffffff;
+  --color-separator: #e3e6eb;
+  --color-tooltip-bg: #1a1f2b;
+  --color-tooltip-fg: #f4f5f7;
+  --color-highlight: rgba(250, 204, 21, 0.35);
+  --z-sticky: 10;
+  --z-dropdown: 350;
+  --z-modal: 200;
+  --z-dialog: 300;
+  --z-toast: 400;
+  --z-tooltip: 500;
 }
 
 :root[data-theme="dark"] {
@@ -122,7 +144,7 @@
 
   --color-text: #e6e8ec;
   --color-text-muted: #a2a9b6;
-  --color-text-faint: #737b89;
+  --color-text-faint: #818998;
   --color-text-disabled: #555c68;
 
   --color-accent: #6b93ff;
@@ -168,6 +190,13 @@
   --syntax-variable: #e6e8ec;
   --syntax-operator: #a2a9b6;
   --syntax-constant: #f0b866;
+
+  --color-bg-chrome: #1b1e24;
+  --color-bg-input: #1b1e24;
+  --color-separator: #2a2e37;
+  --color-tooltip-bg: #e6e8ec;
+  --color-tooltip-fg: #16181d;
+  --color-highlight: rgba(250, 204, 21, 0.26);
 }
 
 *,
@@ -191,4 +220,77 @@ body {
   background: var(--color-bg);
   -webkit-font-smoothing: antialiased;
   overflow: hidden;
+}
+
+/* --- Global shell defaults ------------------------------------------------ */
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: default;
+}
+
+::selection {
+  background: var(--editor-selection);
+}
+
+:focus {
+  outline: none;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 1px;
+}
+
+/* Thin, unobtrusive scrollbars that follow the colour scheme */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-border-strong) transparent;
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--color-border-strong);
+  border: 3px solid transparent;
+  border-radius: 999px;
+  background-clip: content-box;
+}
+
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+.visually-hidden {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+    scroll-behavior: auto !important;
+  }
 }
