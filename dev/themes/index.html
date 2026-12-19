@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Render themes harness</title>
+    <style>
+      html, body { margin: 0; height: 100%; font: 13px system-ui, sans-serif; }
+      #bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 6px 10px; background: #20242b; color: #eee; position: fixed; inset: 0 0 auto 0; height: 32px; z-index: 5; }
+      #bar button { font: inherit; padding: 2px 8px; border: 1px solid #555; background: #2c313a; color: #eee; border-radius: 4px; cursor: pointer; }
+      #bar button[aria-pressed="true"] { background: #3d6fd8; border-color: #6c93ea; }
+      #bar .sep { width: 1px; height: 18px; background: #555; margin: 0 4px; }
+      #pane { position: fixed; inset: 44px 0 0 0; overflow: auto; }
+      #pane.narrow { inset: 44px auto 0 0; width: 420px; }
+    </style>
+  </head>
+  <body>
+    <div id="bar"></div>
+    <div id="pane"><article class="markdown-body" id="doc" style="font-size:16px"></article></div>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>
