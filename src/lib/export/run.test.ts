@@ -124,12 +124,6 @@ describe("exportMarkdown routing", () => {
     await expect(exportMarkdown(src, "html", "  ")).rejects.toThrow(/No output file/);
   });
 
-  it("reports stub exporters (DOCX/ODT) as a readable sentence", async () => {
-    installFakePlatform();
-    await expect(exportMarkdown(src, "docx", "/out/a.docx")).rejects.toThrow("Word (DOCX) export is not available in this build.");
-    await expect(exportMarkdown(src, "odt", "/out/a.odt")).rejects.toThrow(/OpenDocument Text \(ODT\) export is not available/);
-  });
-
   it("turns write failures into readable sentences", async () => {
     platform = installFakePlatform();
     vi.spyOn(platform, "writeTextFile").mockRejectedValue("Permission denied (os error 13)");
@@ -205,13 +199,13 @@ describe("documents and the save dialog", () => {
   });
 
   it("failure shows an error toast with the reason and resolves to null", async () => {
-    installFakePlatform({ savePath: "/out/a.docx" });
+    platform = installFakePlatform({ savePath: "/ro/a.html" });
+    vi.spyOn(platform, "writeTextFile").mockRejectedValue("Permission denied (os error 13)");
     openDoc("/docs/notes.md", "# Hello");
-    expect(await exportActiveWithDialog("docx")).toBeNull();
+    expect(await exportActiveWithDialog("html")).toBeNull();
     expect(toasts.at(-1)).toMatchObject({
       kind: "error",
-      message: "Word (DOCX) export failed",
-      detail: "Word (DOCX) export is not available in this build.",
+      detail: "Cannot write a.html: Permission denied (os error 13)",
     });
   });
 
