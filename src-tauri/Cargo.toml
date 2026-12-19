@@ -43,6 +43,23 @@ base64 = "0.23"
 
 # --- pdf: add dependencies below this line (platform specific ones go in [target.*] tables at the end of the file) ---
 
+[target.'cfg(target_os = "linux")'.dependencies]
+# pdf: same versions and features as wry (one copy of each in Cargo.lock).
+webkit2gtk = { version = "3.1", features = ["v2_40"] }
+gtk = "0.19"
+
+[target.'cfg(windows)'.dependencies]
+# pdf: same versions as wry.
+webview2-com = "0.39"
+windows-core = "0.62"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+# pdf: same versions as wry.
+objc2 = "0.6"
+objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSString", "NSURL", "NSDictionary", "NSGeometry", "NSObject"] }
+objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "objc2-core-foundation", "NSPrintInfo", "NSPrintOperation", "NSResponder", "NSView", "NSWindow"] }
+objc2-web-kit = { version = "0.3", default-features = false, features = ["std", "objc2-app-kit", "WKWebView"] }
+
 [profile.release]
 codegen-units = 1
 lto = true

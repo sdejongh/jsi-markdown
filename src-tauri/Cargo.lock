@@ -1860,12 +1860,17 @@ dependencies = [
  "base64 0.23.1",
  "bytes",
  "dirs",
+ "gtk",
  "http",
  "http-body-util",
  "hyper",
  "hyper-util",
  "ignore",
  "notify",
+ "objc2",
+ "objc2-app-kit",
+ "objc2-foundation",
+ "objc2-web-kit",
  "percent-encoding",
  "regex",
  "rmcp",
@@ -1881,6 +1886,9 @@ dependencies = [
  "tokio",
  "tokio-util",
  "trash",
+ "webkit2gtk",
+ "webview2-com",
+ "windows-core",
 ]
 
 [[package]]
