@@ -1,0 +1,123 @@
+/** Shared types used across modules. Keep this file dependency-free. */
+
+/** How the active document is displayed. */
+export type ViewMode = "source" | "split" | "live" | "preview";
+
+export type KeymapPreset = "vscode" | "sublime" | "jetbrains" | "emacs" | "vim";
+
+/** Native formats, plus `pandoc:<writer>` for formats delegated to a local Pandoc install. */
+export type ExportFormat = "html" | "pdf" | "docx" | "odt" | "epub" | `pandoc:${string}`;
+
+/** A range in a document, as UTF-16 code unit offsets (the same unit CodeMirror uses). */
+export interface TextRange {
+  from: number;
+  to: number;
+}
+
+export interface TextEdit extends TextRange {
+  insert: string;
+}
+
+export interface CursorInfo {
+  /** 1-based line of the main cursor. */
+  line: number;
+  /** 1-based column of the main cursor. */
+  column: number;
+  /** Offset of the main cursor. */
+  offset: number;
+  /** Number of selected characters across all selections. */
+  selectionLength: number;
+  /** Number of cursors/selections. */
+  selections: number;
+}
+
+export interface SelectionInfo extends TextRange {
+  text: string;
+  /** 1-based line/column of the selection head. */
+  line: number;
+  column: number;
+}
+
+export interface OutlineItem {
+  /** Heading level, 1-6. */
+  level: number;
+  text: string;
+  /** 0-based source line of the heading. */
+  line: number;
+  /** Slug used as the heading anchor in the rendered output. */
+  id: string;
+}
+
+export interface DirEntry {
+  name: string;
+  path: string;
+  isDir: boolean;
+}
+
+export interface FileStat {
+  exists: boolean;
+  isDir: boolean;
+  isFile: boolean;
+  size: number;
+  /** Last modification time, ms since epoch (0 if unknown). */
+  modifiedMs: number;
+}
+
+export interface SearchOptions {
+  caseSensitive?: boolean;
+  wholeWord?: boolean;
+  regex?: boolean;
+  /** Maximum number of matches overall (default 2000). */
+  maxResults?: number;
+}
+
+export interface SearchMatch {
+  /** 1-based line number. */
+  line: number;
+  /** 0-based UTF-16 column of the match start within the line. */
+  column: number;
+  /** Match length in UTF-16 code units. */
+  length: number;
+  /** The full line text (trimmed to a reasonable length by the backend). */
+  preview: string;
+}
+
+export interface SearchFileResult {
+  path: string;
+  matches: SearchMatch[];
+}
+
+export interface PdfOptions {
+  pageSize: "A4" | "A5" | "A3" | "Letter" | "Legal";
+  landscape: boolean;
+  /** Margins in millimetres. */
+  marginTop: number;
+  marginRight: number;
+  marginBottom: number;
+  marginLeft: number;
+  printBackground: boolean;
+}
+
+export interface McpStatus {
+  running: boolean;
+  port: number | null;
+  /** Full endpoint URL, e.g. http://127.0.0.1:7723/mcp */
+  url: string | null;
+  error: string | null;
+}
+
+/** A request sent by the Rust MCP server to the webview. */
+export interface McpBridgeRequest {
+  id: string;
+  method: string;
+  params: Record<string, unknown>;
+}
+
+export interface AppInfo {
+  version: string;
+  platform: "linux" | "windows" | "macos" | "browser";
+  /** True when settings live next to the executable (portable mode). */
+  portable: boolean;
+  /** Paths passed on the command line at startup. */
+  initialPaths: string[];
+}

@@ -1,0 +1,71 @@
+/**
+ * UI-agnostic access to modal dialogs and toasts.
+ *
+ * Core logic calls `ask()` / `promptText()` / `notify()`; the UI layer provides
+ * the implementation by calling `registerDialogHost()` once at startup.
+ */
+
+export interface AskButton {
+  /** Value resolved when this button is chosen. */
+  id: string;
+  /** Already translated label. */
+  label: string;
+  kind?: "primary" | "danger" | "default";
+}
+
+export interface AskOptions {
+  title: string;
+  message: string;
+  detail?: string;
+  buttons: AskButton[];
+  /** Button id resolved on Escape / backdrop click. Default: `null`. */
+  cancelId?: string | null;
+}
+
+export interface PromptOptions {
+  title: string;
+  label?: string;
+  value?: string;
+  placeholder?: string;
+  confirmLabel?: string;
+  /** Return an error message to block confirmation, or null when valid. */
+  validate?: (value: string) => string | null;
+}
+
+export type ToastKind = "info" | "success" | "warning" | "error";
+
+export interface DialogHost {
+  ask(options: AskOptions): Promise<string | null>;
+  promptText(options: PromptOptions): Promise<string | null>;
+  notify(kind: ToastKind, message: string, detail?: string): void;
+}
+
+let host: DialogHost | null = null;
+
+export function registerDialogHost(next: DialogHost): void {
+  host = next;
+}
+
+/** Show a modal question. Resolves to the chosen button id, or `cancelId`. */
+export function ask(options: AskOptions): Promise<string | null> {
+  if (host) return host.ask(options);
+  // Fallback used before the UI is mounted and in unit tests.
+  const ok = typeof window !== "undefined" && typeof window.confirm === "function"
+    ? window.confirm(`${options.title}\n\n${options.message}`)
+    : false;
+  const primary = options.buttons.find((b) => b.kind === "primary") ?? options.buttons[0];
+  return Promise.resolve(ok ? (primary?.id ?? null) : (options.cancelId ?? null));
+}
+
+export function promptText(options: PromptOptions): Promise<string | null> {
+  if (host) return host.promptText(options);
+  const value = typeof window !== "undefined" && typeof window.prompt === "function"
+    ? window.prompt(options.title, options.value ?? "")
+    : null;
+  return Promise.resolve(value);
+}
+
+export function notify(kind: ToastKind, message: string, detail?: string): void {
+  if (host) host.notify(kind, message, detail);
+  else console[kind === "error" ? "error" : "log"](`[${kind}] ${message}`, detail ?? "");
+}
