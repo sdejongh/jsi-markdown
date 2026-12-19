@@ -98,7 +98,7 @@ export const editorTheme = EditorView.theme({
     flexGrow: "0",
     flexShrink: "1",
     width: "100%",
-    maxWidth: "52rem",
+    maxWidth: "58em",
     marginInline: "auto",
   },
 

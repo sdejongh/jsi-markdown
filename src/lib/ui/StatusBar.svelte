@@ -45,7 +45,7 @@
   const theme = $derived(renderThemes.find((th) => th.id === settings.value.preview.theme));
   const mcp = $derived(mcpStatus());
   const mcpState = $derived(!settings.value.mcp.enabled ? "off" : mcp.error ? "error" : mcp.running ? "on" : "starting");
-  const zoom = $derived(settings.value.appearance.zoom);
+  const zoom = $derived(settings.value.appearance.contentZoom);
 
   let themeButton: HTMLButtonElement | null = $state(null);
   let presetButton: HTMLButtonElement | null = $state(null);

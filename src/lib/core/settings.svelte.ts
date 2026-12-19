@@ -16,6 +16,8 @@ export interface Settings {
     theme: "system" | "light" | "dark";
     /** UI scale factor (1 = 100%). */
     zoom: number;
+    /** Text scale of the document (editor and preview), on top of their font sizes. */
+    contentZoom: number;
   };
   editor: {
     fontFamily: string;
@@ -104,7 +106,7 @@ export interface Settings {
 
 export const defaultSettings: Settings = {
   locale: "system",
-  appearance: { theme: "system", zoom: 1 },
+  appearance: { theme: "system", zoom: 1, contentZoom: 1 },
   editor: {
     fontFamily: "",
     fontSize: 14,

@@ -84,6 +84,7 @@ const ENUMS: Record<string, readonly string[]> = {
 
 const RANGES: Record<string, { min: number; max: number; integer?: boolean }> = {
   "appearance.zoom": { min: 0.7, max: 1.8 },
+  "appearance.contentZoom": { min: 0.5, max: 3 },
   "editor.fontSize": { min: 6, max: 72 },
   "editor.lineHeight": { min: 1, max: 3 },
   "editor.tabSize": { min: 1, max: 16, integer: true },

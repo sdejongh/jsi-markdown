@@ -309,7 +309,7 @@
     <article
       class="markdown-body"
       data-scheme={scheme}
-      style:font-size="{settings.value.preview.fontSize}px"
+      style:font-size="{Math.round(settings.value.preview.fontSize * settings.value.appearance.contentZoom * 10) / 10}px"
       bind:this={article}
       onclick={onClick}
       onauxclick={onAuxClick}

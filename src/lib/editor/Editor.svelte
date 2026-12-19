@@ -20,7 +20,7 @@
     const e = settings.value.editor;
     return {
       fontFamily: e.fontFamily,
-      fontSize: e.fontSize,
+      fontSize: Math.round(e.fontSize * settings.value.appearance.contentZoom * 10) / 10,
       lineHeight: e.lineHeight,
       tabSize: e.tabSize,
       insertSpaces: e.insertSpaces,

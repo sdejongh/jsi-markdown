@@ -12,8 +12,8 @@ import { uiState } from "./ui-state.svelte";
 import { workspace } from "./workspace.svelte";
 
 const VIEW_MODES: ViewMode[] = ["source", "split", "live", "preview"];
-const ZOOM_MIN = 0.7;
-const ZOOM_MAX = 1.8;
+const ZOOM_MIN = 0.5;
+const ZOOM_MAX = 3;
 
 /** Open the bundled welcome guide (in the UI language) as an untitled document. */
 export async function openWelcomeGuide(): Promise<void> {
@@ -24,8 +24,9 @@ export async function openWelcomeGuide(): Promise<void> {
   documents.create(module.default, t("core.welcomeDocName"));
 }
 
+/** The zoom commands scale the document text (editor and preview), not the interface. */
 function setZoom(value: number): void {
-  settings.value.appearance.zoom = Math.round(Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, value)) * 100) / 100;
+  settings.value.appearance.contentZoom = Math.round(Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, value)) * 100) / 100;
 }
 
 function showPanel(panel: "files" | "outline" | "search"): void {
@@ -131,8 +132,8 @@ export function registerCoreCommands(): () => void {
     { id: "view.toggleZen", title: "core.cmd.view.toggleZen", category: "view", run: () => void (uiState.zen = !uiState.zen) },
     { id: "view.nextTab", title: "core.cmd.view.nextTab", category: "view", run: () => documents.cycle(1) },
     { id: "view.previousTab", title: "core.cmd.view.previousTab", category: "view", run: () => documents.cycle(-1) },
-    { id: "view.zoomIn", title: "core.cmd.view.zoomIn", category: "view", run: () => setZoom(settings.value.appearance.zoom + 0.1) },
-    { id: "view.zoomOut", title: "core.cmd.view.zoomOut", category: "view", run: () => setZoom(settings.value.appearance.zoom - 0.1) },
+    { id: "view.zoomIn", title: "core.cmd.view.zoomIn", category: "view", run: () => setZoom(settings.value.appearance.contentZoom + 0.1) },
+    { id: "view.zoomOut", title: "core.cmd.view.zoomOut", category: "view", run: () => setZoom(settings.value.appearance.contentZoom - 0.1) },
     { id: "view.zoomReset", title: "core.cmd.view.zoomReset", category: "view", run: () => setZoom(1) },
     {
       id: "view.toggleTheme",
