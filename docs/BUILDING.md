@@ -91,6 +91,7 @@ Only the default `GITHUB_TOKEN` is used. Code signing is not configured; the wor
 
 - **Triggers:** publishing a release, or a manual run (`workflow_dispatch`) on the default branch.
 - Each run rebuilds the whole site with `scripts/build-package-repos.sh` from the `.deb` and `.rpm` files of the five latest published releases, signs the apt index, the dnf metadata and the RPM packages, and deploys the result. Nothing is stored between runs.
+- The `.repo` file sets `metadata_expire=1h`. Without it dnf keeps the metadata for 48 hours and does not see a new release; `sudo dnf upgrade --refresh` forces the check. apt reads the index on every `apt update`.
 - **One-time setup:** a repository secret `PACKAGES_GPG_PRIVATE_KEY` holding an armored RSA 4096 private key without passphrase, and Settings > Pages > Source set to "GitHub Actions". The public key is exported from the secret on every run and published next to the repositories.
 - Replacing the key forces every user to fetch the new public key, so keep a backup of it.
 

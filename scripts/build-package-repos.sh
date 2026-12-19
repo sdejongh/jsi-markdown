@@ -115,6 +115,8 @@ enabled=1
 gpgcheck=1
 repo_gpgcheck=1
 gpgkey=$base/$name.asc
+# dnf keeps repository metadata for 48 hours by default: a new release would go unnoticed.
+metadata_expire=1h
 EOF
 
 fingerprint=$(gpg --batch --with-colons --fingerprint "$key" | awk -F: '$1 == "fpr" { print $10; exit }')
