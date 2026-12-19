@@ -96,7 +96,7 @@ const stopped: McpStatus = { running: false, port: null, url: null, error: null 
 export const browserPlatform: Platform = {
   kind: "browser",
 
-  appInfo: async () => ({ version: "1.0.0-browser", platform: "browser", portable: false, initialPaths: [] }),
+  appInfo: async () => ({ version: "1.1.0-browser", platform: "browser", portable: false, initialPaths: [] }),
 
   async readTextFile(path) {
     const value = files.get(path);
