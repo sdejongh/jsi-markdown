@@ -24,6 +24,7 @@ import {
   type Slots,
 } from "./extensions";
 import { imageDropMark } from "./image-drop";
+import { linkContextMenu } from "./link-menu";
 import { filePaste, openLink, resolveImageUrl, slugify } from "./links";
 import { selectionStack } from "./selection-stack";
 
@@ -89,6 +90,7 @@ export class EditorController {
         selectionStack,
         filePaste,
         imageDropMark,
+        linkContextMenu((href) => openLink(href, (anchor) => this.revealAnchor(anchor))),
         EditorView.updateListener.of((update) => this.#onUpdate(update)),
       ],
     };

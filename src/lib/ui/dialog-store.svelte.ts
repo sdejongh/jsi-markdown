@@ -6,6 +6,7 @@
  * raised during startup are queued and shown as soon as the UI mounts.
  */
 import { registerDialogHost, type AskOptions, type PromptOptions, type ToastKind } from "../core/dialogs";
+import { menuStore } from "./menu.svelte";
 
 export interface ToastAction {
   label: string;
@@ -103,4 +104,6 @@ registerDialogHost({
   ask: (options) => dialogStore.ask(options),
   promptText: (options) => dialogStore.promptText(options),
   notify: (kind, message, detail) => void dialogStore.toast(kind, message, { detail }),
+  contextMenu: (x, y, items) =>
+    menuStore.open({ x, y, items: items.map((item) => (item === "separator" ? { kind: "separator" } : item)) }),
 });

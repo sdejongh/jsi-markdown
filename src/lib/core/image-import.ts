@@ -5,7 +5,7 @@
 import { t } from "../i18n/index.svelte";
 import { platform } from "../platform";
 import { ask, notify } from "./dialogs";
-import { basename, dirname, extname, joinPath, stripExt } from "./paths";
+import { basename, dirname, extname, isAbsolute, joinPath, resolvePath, stripExt } from "./paths";
 import { settings } from "./settings.svelte";
 import { workspace } from "./workspace.svelte";
 
@@ -56,17 +56,15 @@ function sameBytes(a: Uint8Array, b: Uint8Array): boolean {
 }
 
 /**
- * Copy `source` into `<document folder>/<folder>` and return the path of the copy.
+ * Write `bytes` as `name` into `<document folder>/<folder>` and return the path written.
  * An existing file is never overwritten: an identical one is reused, a different
- * one makes the copy take a numbered name.
+ * one makes the new file take a numbered name.
  */
-export async function copyImageNextTo(docPath: string, source: string, folder: string): Promise<string> {
+async function storeNextTo(docPath: string, name: string, bytes: Uint8Array, folder: string): Promise<string> {
   const host = platform();
   const dir = joinPath(dirname(docPath), sanitizeImageFolder(folder));
   if (!(await host.stat(dir)).exists) await host.createDir(dir);
-  const bytes = await host.readBinaryFile(source);
   const taken = new Set((await host.readDir(dir)).map((entry) => entry.name.toLowerCase()));
-  let name = basename(source);
   if (taken.has(name.toLowerCase())) {
     const existing = await host.readBinaryFile(joinPath(dir, name)).catch(() => null);
     if (existing && sameBytes(existing, bytes)) return joinPath(dir, name);
@@ -75,6 +73,118 @@ export async function copyImageNextTo(docPath: string, source: string, folder: s
   const target = joinPath(dir, name);
   await host.writeBinaryFile(target, bytes);
   return target;
+}
+
+/** Copy the file `source` into `<document folder>/<folder>` and return the path of the copy. */
+export async function copyImageNextTo(docPath: string, source: string, folder: string): Promise<string> {
+  return storeNextTo(docPath, basename(source), await platform().readBinaryFile(source), folder);
+}
+
+// --- Link destinations ----------------------------------------------------------
+
+/** Where the destination of a Markdown link or image points. */
+export type LinkTarget = { kind: "remote"; url: string } | { kind: "local"; path: string; inside: boolean };
+
+/**
+ * Resolve a link destination against the document. `inside` tells whether a local
+ * file sits below the document's folder. Anchors, mail links, data URIs and other
+ * schemes resolve to null.
+ */
+export function resolveLinkTarget(href: string, docPath: string | null): LinkTarget | null {
+  const raw = href.trim();
+  if (!raw || raw.startsWith("#")) return null;
+  if (/^https?:\/\//i.test(raw)) return { kind: "remote", url: raw };
+  let path: string;
+  if (/^file:\/\//i.test(raw)) {
+    try {
+      path = decodeURIComponent(new URL(raw).pathname);
+    } catch {
+      return null;
+    }
+    if (/^\/[A-Za-z]:\//.test(path)) path = path.slice(1);
+  } else if (/^[a-z][a-z0-9+.-]*:/i.test(raw) && !/^[A-Za-z]:[\\/]/.test(raw)) {
+    return null;
+  } else {
+    path = raw.replace(/[?#].*$/, "");
+    try {
+      path = decodeURI(path);
+    } catch {
+      /* keep the raw path */
+    }
+  }
+  const docDir = docPath ? dirname(docPath) : null;
+  const absolute = isAbsolute(path) ? path : docDir ? resolvePath(docDir, path) : null;
+  if (!absolute) return null;
+  return { kind: "local", path: absolute, inside: docDir !== null && isInsideDir(docDir, absolute) };
+}
+
+const MAX_DOWNLOAD_BYTES = 50 * 1024 * 1024;
+const DOWNLOAD_TIMEOUT_MS = 30_000;
+const IMAGE_TYPES: Record<string, string> = {
+  "image/png": ".png",
+  "image/jpeg": ".jpg",
+  "image/gif": ".gif",
+  "image/svg+xml": ".svg",
+  "image/webp": ".webp",
+  "image/avif": ".avif",
+  "image/bmp": ".bmp",
+  "image/x-icon": ".ico",
+  "image/vnd.microsoft.icon": ".ico",
+  "image/tiff": ".tiff",
+};
+
+/**
+ * File name for a downloaded image: the last segment of the URL, with an extension
+ * taken from the content type when the URL has none. Null when nothing says the
+ * resource is an image.
+ */
+export function fileNameForDownload(url: string, contentType: string | null): string | null {
+  let name = "";
+  try {
+    name = decodeURIComponent(basename(new URL(url).pathname));
+  } catch {
+    /* no usable name in the URL */
+  }
+  // The name comes from a remote document: keep it a plain file name.
+  name = name
+    .replace(/[\\/:*?"<>|\u0000-\u001f]/g, "_")
+    .replace(/^\.+/, "")
+    .slice(-120);
+  const extension = IMAGE_TYPES[(contentType ?? "").split(";")[0].trim().toLowerCase()];
+  if (isImagePath(name)) return name;
+  return extension ? `${stripExt(name) || "image"}${extension}` : null;
+}
+
+/** Download a remote image into `<document folder>/<folder>` and return the path written. */
+export async function downloadImageNextTo(docPath: string, url: string, folder: string): Promise<string> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), DOWNLOAD_TIMEOUT_MS);
+  try {
+    // The webview refuses the answer of servers that do not allow cross-origin reads.
+    const response = await fetch(url, { signal: controller.signal, redirect: "follow", credentials: "omit" }).catch(() => {
+      throw new Error(t("core.imageDrop.downloadFailed"));
+    });
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const name = fileNameForDownload(url, response.headers.get("content-type"));
+    if (!name) throw new Error(t("core.imageDrop.notAnImage"));
+    if (Number(response.headers.get("content-length") ?? 0) > MAX_DOWNLOAD_BYTES) throw new Error(t("core.imageDrop.tooLarge"));
+    const bytes = new Uint8Array(await response.arrayBuffer());
+    if (bytes.length > MAX_DOWNLOAD_BYTES) throw new Error(t("core.imageDrop.tooLarge"));
+    return await storeNextTo(docPath, name, bytes, folder);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/** Bring the file behind a link next to the document; returns the path of the local copy. */
+export async function copyLinkTargetNextTo(docPath: string, target: LinkTarget, folder: string): Promise<string> {
+  const copy =
+    target.kind === "remote"
+      ? await downloadImageNextTo(docPath, target.url, folder)
+      : await copyImageNextTo(docPath, target.path, folder);
+  const docDir = dirname(docPath);
+  if (workspace.root) void workspace.refresh(docDir).then(() => workspace.refresh(joinPath(docDir, sanitizeImageFolder(folder))));
+  return copy;
 }
 
 /**

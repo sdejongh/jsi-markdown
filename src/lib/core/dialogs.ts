@@ -41,10 +41,22 @@ export interface PromptOptions {
 
 export type ToastKind = "info" | "success" | "warning" | "error";
 
+export interface ContextMenuItem {
+  /** Already translated label. */
+  label: string;
+  danger?: boolean;
+  disabled?: boolean;
+  run: () => unknown;
+}
+
+export type ContextMenuEntry = ContextMenuItem | "separator";
+
 export interface DialogHost {
   ask(options: AskOptions): Promise<string | null>;
   promptText(options: PromptOptions): Promise<string | null>;
   notify(kind: ToastKind, message: string, detail?: string): void;
+  /** Show a context menu at viewport coordinates. */
+  contextMenu?(x: number, y: number, items: ContextMenuEntry[]): void;
 }
 
 let host: DialogHost | null = null;
@@ -75,4 +87,11 @@ export function promptText(options: PromptOptions): Promise<string | null> {
 export function notify(kind: ToastKind, message: string, detail?: string): void {
   if (host) host.notify(kind, message, detail);
   else console[kind === "error" ? "error" : "log"](`[${kind}] ${message}`, detail ?? "");
+}
+
+/** Show a context menu at viewport coordinates. Returns false when no UI can show it. */
+export function openContextMenu(x: number, y: number, items: ContextMenuEntry[]): boolean {
+  if (!host?.contextMenu || items.length === 0) return false;
+  host.contextMenu(x, y, items);
+  return true;
 }

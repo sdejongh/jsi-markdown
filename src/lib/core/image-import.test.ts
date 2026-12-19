@@ -1,11 +1,14 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { platform } from "../platform";
 import { registerDialogHost, type AskOptions } from "./dialogs";
 import {
   copyImageNextTo,
+  downloadImageNextTo,
+  fileNameForDownload,
   importDroppedImages,
   isImagePath,
   isInsideDir,
+  resolveLinkTarget,
   sanitizeImageFolder,
   uniqueFileName,
 } from "./image-import";
@@ -132,5 +135,54 @@ describe("importDroppedImages", () => {
   it("links the original when the copy fails", async () => {
     answer("copy");
     expect(await importDroppedImages(["/missing/ghost.png"], "/import-test/doc.md")).toEqual(["/missing/ghost.png"]);
+  });
+});
+
+describe("resolveLinkTarget", () => {
+  it("classifies destinations", () => {
+    expect(resolveLinkTarget("https://example.com/a.png", "/docs/a.md")).toEqual({ kind: "remote", url: "https://example.com/a.png" });
+    expect(resolveLinkTarget("assets/my%20cat.png", "/docs/a.md")).toEqual({ kind: "local", path: "/docs/assets/my cat.png", inside: true });
+    expect(resolveLinkTarget("../pics/cat.png?v=2", "/docs/a.md")).toEqual({ kind: "local", path: "/pics/cat.png", inside: false });
+    expect(resolveLinkTarget("/abs/cat.png", "/docs/a.md")).toEqual({ kind: "local", path: "/abs/cat.png", inside: false });
+    expect(resolveLinkTarget("file:///abs/my%20cat.png", null)).toEqual({ kind: "local", path: "/abs/my cat.png", inside: false });
+  });
+
+  it("ignores what is not a file or a web address", () => {
+    for (const href of ["", "#section", "mailto:a@example.com", "data:image/png;base64,AAAA", "javascript:alert(1)"]) {
+      expect(resolveLinkTarget(href, "/docs/a.md")).toBeNull();
+    }
+    // A relative path cannot be resolved for an unsaved document.
+    expect(resolveLinkTarget("img/cat.png", null)).toBeNull();
+  });
+});
+
+describe("downloading a remote image", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("names the file from the address, or from the content type", () => {
+    expect(fileNameForDownload("https://example.com/img/My%20Cat.PNG?size=2", null)).toBe("My Cat.PNG");
+    expect(fileNameForDownload("https://example.com/render?id=4", "image/svg+xml; charset=utf-8")).toBe("render.svg");
+    expect(fileNameForDownload("https://example.com/", "image/jpeg")).toBe("image.jpg");
+    expect(fileNameForDownload("https://example.com/..%2F..%2Fevil.png", null)).toBe("_.._evil.png");
+    expect(fileNameForDownload("https://example.com/page.html", "text/html")).toBeNull();
+  });
+
+  it("stores the image next to the document", async () => {
+    await platform().writeTextFile("/dl-test/doc.md", "# doc");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response(new Uint8Array([7, 8, 9]), { status: 200, headers: { "content-type": "image/png" } })),
+    );
+    const path = await downloadImageNextTo("/dl-test/doc.md", "https://example.com/pics/logo", "assets");
+    expect(path).toBe("/dl-test/assets/logo.png");
+    expect([...(await platform().readBinaryFile(path))]).toEqual([7, 8, 9]);
+  });
+
+  it("refuses errors and what is not an image", async () => {
+    await platform().writeTextFile("/dl-test/doc.md", "# doc");
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("nope", { status: 404 })));
+    await expect(downloadImageNextTo("/dl-test/doc.md", "https://example.com/a.png", "assets")).rejects.toThrow("404");
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("<html>", { status: 200, headers: { "content-type": "text/html" } })));
+    await expect(downloadImageNextTo("/dl-test/doc.md", "https://example.com/page", "assets")).rejects.toThrow();
   });
 });

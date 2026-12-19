@@ -83,11 +83,15 @@ function encodeLinkPath(path: string): string {
   return /[\s()<>]/.test(path) ? encodeURI(path).replace(/\(/g, "%28").replace(/\)/g, "%29") : path;
 }
 
+/** Link destination for a local file: relative to the document when it is saved. */
+export function hrefForFile(path: string, docPath: string | null): string {
+  return encodeLinkPath(docPath ? relativePath(dirname(docPath), path) : path.replace(/\\/g, "/"));
+}
+
 /** Markdown for a local file: an image embed for images, a link otherwise. */
 export function markdownForFile(path: string, docPath: string | null): string {
-  const target = docPath ? relativePath(dirname(docPath), path) : path.replace(/\\/g, "/");
   const name = basename(path);
-  const href = encodeLinkPath(target);
+  const href = hrefForFile(path, docPath);
   return IMAGE_EXT.test(name) ? `![${stripExt(name)}](${href})` : `[${name}](${href})`;
 }
 
