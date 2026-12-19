@@ -22,23 +22,36 @@ pub fn run() {
 
     let startup = app::StartupPaths::with_initial(app::initial_paths());
 
-    let builder = tauri::Builder::default()
-        // Must be the first plugin: a second launch forwards its arguments and exits.
-        .plugin(tauri_plugin_single_instance::init(app::on_second_instance))
-        .plugin(
-            tauri_plugin_window_state::Builder::default()
-                // The window is created hidden and shown by `prepare_main_window`.
-                .with_state_flags(
-                    tauri_plugin_window_state::StateFlags::all() - tauri_plugin_window_state::StateFlags::VISIBLE,
-                )
-                .build(),
-        )
+    // Debug builds only: headless PDF export smoke test (no window shown, no plugin state).
+    let pdf_smoke = pdf::smoke_test_requested();
+
+    let mut builder = tauri::Builder::default();
+    if !pdf_smoke {
+        builder = builder
+            // Must be the first plugin: a second launch forwards its arguments and exits.
+            .plugin(tauri_plugin_single_instance::init(app::on_second_instance))
+            .plugin(
+                tauri_plugin_window_state::Builder::default()
+                    // The window is created hidden and shown by `prepare_main_window`.
+                    .with_state_flags(
+                        tauri_plugin_window_state::StateFlags::all() - tauri_plugin_window_state::StateFlags::VISIBLE,
+                    )
+                    // Hidden PDF export helper windows are never remembered.
+                    .with_filter(|label| !pdf::is_helper_window_label(label))
+                    .build(),
+            );
+    }
+    let builder = builder
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
         .manage(mcp::McpState::default())
         .manage(startup)
         .manage(watcher::WatcherState::default())
-        .setup(|app| {
+        .setup(move |app| {
+            if pdf_smoke {
+                pdf::start_smoke_test(app.handle());
+                return Ok(());
+            }
             app::prepare_main_window(app);
             Ok(())
         })

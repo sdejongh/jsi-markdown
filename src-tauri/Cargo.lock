@@ -1819,8 +1819,13 @@ dependencies = [
 name = "jsi-markdown"
 version = "0.1.0"
 dependencies = [
+ "gtk",
  "ignore",
  "notify",
+ "objc2",
+ "objc2-app-kit",
+ "objc2-foundation",
+ "objc2-web-kit",
  "percent-encoding",
  "regex",
  "serde",
@@ -1834,6 +1839,9 @@ dependencies = [
  "tempfile",
  "tokio",
  "trash",
+ "webkit2gtk",
+ "webview2-com",
+ "windows-core",
 ]
 
 [[package]]
