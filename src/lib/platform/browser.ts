@@ -51,6 +51,9 @@ graph LR
 [^1]: Like this one.
 `;
 
+/** Object URLs of the binary files shown as images. */
+const blobUrls = new WeakMap<Uint8Array, string>();
+
 const files = new Map<string, string | Uint8Array>([
   ["/demo/README.md", SAMPLE],
   ["/demo/notes/ideas.md", "# Ideas\n\n- First idea\n- Second idea\n"],
@@ -187,8 +190,58 @@ export const browserPlatform: Platform = {
   onCloseRequested: async () => () => {},
   quit: async () => {},
   onOpenPaths: async () => () => {},
+  // HTML drag and drop stands in for the native one: dropped files are stored in memory
+  // under /dropped so the rest of the app can treat them like files on disk.
+  async onFileDrag(handler) {
+    if (typeof window === "undefined") return () => {};
+    const carriesFiles = (event: DragEvent) => event.dataTransfer?.types.includes("Files") ?? false;
+    const claim = (event: DragEvent) => {
+      event.preventDefault();
+      event.stopPropagation();
+    };
+    const over = (event: DragEvent) => {
+      if (!carriesFiles(event)) return;
+      claim(event);
+      handler({ type: "over", paths: [], x: event.clientX, y: event.clientY });
+    };
+    const leave = (event: DragEvent) => {
+      if (carriesFiles(event) && event.relatedTarget === null) handler({ type: "leave" });
+    };
+    const drop = (event: DragEvent) => {
+      if (!carriesFiles(event)) return;
+      claim(event);
+      const dropped = [...(event.dataTransfer?.files ?? [])];
+      const { clientX: x, clientY: y } = event;
+      void Promise.all(
+        dropped.map(async (file) => {
+          const path = `/dropped/${file.name}`;
+          ensureDir("/dropped");
+          files.set(path, new Uint8Array(await file.arrayBuffer()));
+          return path;
+        }),
+      ).then((paths) => handler({ type: "drop", paths, x, y }));
+    };
+    window.addEventListener("dragover", over, true);
+    window.addEventListener("dragleave", leave, true);
+    window.addEventListener("drop", drop, true);
+    return () => {
+      window.removeEventListener("dragover", over, true);
+      window.removeEventListener("dragleave", leave, true);
+      window.removeEventListener("drop", drop, true);
+    };
+  },
 
-  fileUrl: (path) => path,
+  fileUrl(path) {
+    const value = files.get(path);
+    if (!(value instanceof Uint8Array) || typeof URL.createObjectURL !== "function") return path;
+    let url = blobUrls.get(value);
+    if (!url) {
+      const type = /\.svg$/i.test(path) ? "image/svg+xml" : "";
+      url = URL.createObjectURL(new Blob([value as Uint8Array<ArrayBuffer>], { type }));
+      blobUrls.set(value, url);
+    }
+    return url;
+  },
 
   async printToPdf(html, path) {
     files.set(path, html);

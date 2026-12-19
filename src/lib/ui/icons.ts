@@ -28,6 +28,7 @@ export { default as PanelLeftOpen } from "@lucide/svelte/icons/panel-left-open";
 export { default as FileText } from "@lucide/svelte/icons/file-text";
 export { default as Folder } from "@lucide/svelte/icons/folder";
 export { default as FolderOpen } from "@lucide/svelte/icons/folder-open";
+export { default as FolderX } from "@lucide/svelte/icons/folder-x";
 export { default as Search } from "@lucide/svelte/icons/search";
 export { default as ListTree } from "@lucide/svelte/icons/list-tree";
 export { default as X } from "@lucide/svelte/icons/x";

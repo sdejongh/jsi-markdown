@@ -14,9 +14,10 @@ import { documents } from "./documents.svelte";
 import { isMarkdownPath } from "./paths";
 import { settings } from "./settings.svelte";
 import { uiState } from "./ui-state.svelte";
+import { dispatchFileDrag } from "./file-drop";
 import { workspace } from "./workspace.svelte";
 
-/** Open files and/or a folder handed to the app (command line, second instance, drag and drop). */
+/** Open files and/or a folder handed to the app (command line, second instance, files dropped outside the editor). */
 export async function openPaths(paths: string[]): Promise<void> {
   for (const path of paths) {
     try {
@@ -117,6 +118,7 @@ export async function bootstrap(): Promise<void> {
     return true;
   });
   await host.onOpenPaths((paths) => void openPaths(paths));
+  await host.onFileDrag((event) => dispatchFileDrag(event, (paths) => void openPaths(paths)));
   await restoreSession(info?.initialPaths ?? []);
 
   // First launch of the desktop app: open the welcome guide once.

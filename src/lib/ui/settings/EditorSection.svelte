@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { sanitizeImageFolder } from "../../core/image-import";
   import { settings } from "../../core/settings.svelte";
   import { t } from "../../i18n/index.svelte";
   import NumberField from "../kit/NumberField.svelte";
@@ -16,6 +17,11 @@
   ] as const;
 
   let fontFamily = $state(settings.value.editor.fontFamily);
+  let imageFolder = $state(settings.value.editor.imageFolder);
+
+  const imageDropOptions = $derived(
+    (["ask", "link", "copy"] as const).map((value) => ({ value, label: t(`ui.settings.editor.imageDrop.${value}`) })),
+  );
 </script>
 
 <Row label={t("ui.settings.editor.fontFamily")} description={t("ui.settings.editor.fontFamilyHint")} for="set-font">
@@ -73,3 +79,15 @@
     <Toggle label={t(label)} bind:checked={settings.value.editor[key]} />
   </Row>
 {/each}
+<Row label={t("ui.settings.editor.imageDrop")} description={t("ui.settings.editor.imageDropHint")} for="set-image-drop">
+  <Select id="set-image-drop" bind:value={settings.value.editor.imageDrop} options={imageDropOptions} />
+</Row>
+<Row label={t("ui.settings.editor.imageFolder")} description={t("ui.settings.editor.imageFolderHint")} for="set-image-folder">
+  <TextField
+    id="set-image-folder"
+    bind:value={imageFolder}
+    placeholder="assets"
+    style="width: 14rem"
+    onchange={() => (imageFolder = settings.value.editor.imageFolder = sanitizeImageFolder(imageFolder))}
+  />
+</Row>

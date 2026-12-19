@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { untrack } from "svelte";
   import type { AskOptions } from "../../core/dialogs";
   import Button from "../kit/Button.svelte";
   import Modal from "../kit/Modal.svelte";
@@ -11,6 +12,7 @@
   );
   // Conventional order: the default/cancel action on the left, the primary action last.
   const ordered = $derived([...options.buttons].reverse());
+  let checked = $state(untrack(() => options.checkbox?.checked ?? false));
 </script>
 
 <Modal
@@ -25,6 +27,12 @@
     <h2 id="{uid}-title">{options.title}</h2>
     <p id="{uid}-message">{options.message}</p>
     {#if options.detail}<p class="detail">{options.detail}</p>{/if}
+    {#if options.checkbox}
+      <label class="check">
+        <input type="checkbox" bind:checked onchange={() => options.checkbox?.onchange(checked)} />
+        <span>{options.checkbox.label}</span>
+      </label>
+    {/if}
   </div>
   <div class="footer">
     {#each ordered as button (button.id)}
@@ -60,6 +68,21 @@
     margin-top: var(--space-2);
     color: var(--color-text-muted);
     font-size: var(--font-size-md);
+  }
+  .check {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin-top: var(--space-4);
+    color: var(--color-text);
+    font-size: var(--font-size-md);
+    cursor: pointer;
+  }
+  .check input {
+    width: 1rem;
+    height: 1rem;
+    margin: 0;
+    accent-color: var(--color-accent);
   }
   .footer {
     display: flex;

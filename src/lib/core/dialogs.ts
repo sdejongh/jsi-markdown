@@ -20,6 +20,13 @@ export interface AskOptions {
   buttons: AskButton[];
   /** Button id resolved on Escape / backdrop click. Default: `null`. */
   cancelId?: string | null;
+  /** Optional checkbox shown above the buttons ("remember my choice"). */
+  checkbox?: {
+    /** Already translated label. */
+    label: string;
+    checked?: boolean;
+    onchange: (checked: boolean) => void;
+  };
 }
 
 export interface PromptOptions {

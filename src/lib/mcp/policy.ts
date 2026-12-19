@@ -76,6 +76,7 @@ const ENUMS: Record<string, readonly string[]> = {
   locale: ["system", "en", "fr"],
   "appearance.theme": ["system", "light", "dark"],
   "editor.autosave": ["off", "afterDelay", "onFocusChange"],
+  "editor.imageDrop": ["ask", "link", "copy"],
   "keybindings.preset": ["vscode", "sublime", "jetbrains", "emacs", "vim"],
   "export.pdf.pageSize": ["A4", "A5", "A3", "Letter", "Legal"],
   "layout.viewMode": ["source", "split", "live", "preview"],
@@ -99,7 +100,7 @@ const RANGES: Record<string, { min: number; max: number; integer?: boolean }> = 
   "layout.splitRatio": { min: 0.1, max: 0.9 },
 };
 
-const MAX_STRING: Record<string, number> = { "preview.customCss": 200_000 };
+const MAX_STRING: Record<string, number> = { "preview.customCss": 200_000, "editor.imageFolder": 200 };
 const DEFAULT_MAX_STRING = 4096;
 
 /** Settings sections never exposed to MCP. */

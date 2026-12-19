@@ -263,6 +263,13 @@ export default {
   "settings.editor.autoCloseBracketsHint": "S’applique aussi aux paires Markdown comme ** et `.",
   "settings.editor.spellcheck": "Correction orthographique",
   "settings.editor.spellcheckHint": "Utilise le correcteur orthographique du système.",
+  "settings.editor.imageDrop": "Images déposées",
+  "settings.editor.imageDropHint": "Ce que devient une image déposée sur un document depuis l’extérieur de son dossier.",
+  "settings.editor.imageDrop.ask": "Demander à chaque fois",
+  "settings.editor.imageDrop.link": "Laisser en place",
+  "settings.editor.imageDrop.copy": "Copier à côté du document",
+  "settings.editor.imageFolder": "Dossier des images",
+  "settings.editor.imageFolderHint": "Dossier, à côté du document, qui reçoit les images copiées.",
 
   "settings.preview.theme": "Style de rendu",
   "settings.preview.themeHint": "Utilisé par l’aperçu et, sauf réglage différent dans Export, par les documents exportés.",

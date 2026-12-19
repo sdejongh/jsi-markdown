@@ -122,6 +122,16 @@ export interface McpBridgeRequest {
   params: Record<string, unknown>;
 }
 
+/**
+ * Files dragged from the operating system over the window. `x` and `y` are CSS pixels
+ * relative to the viewport. `paths` may be empty in an `over` event when the host
+ * cannot tell what is being dragged before the drop.
+ */
+export type FileDragEvent =
+  | { type: "over"; paths: string[]; x: number; y: number }
+  | { type: "drop"; paths: string[]; x: number; y: number }
+  | { type: "leave" };
+
 export interface AppInfo {
   version: string;
   platform: "linux" | "windows" | "macos" | "browser";

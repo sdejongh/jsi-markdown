@@ -4,6 +4,8 @@
 -->
 <script lang="ts">
   import { onMount, untrack } from "svelte";
+  import { registerFileDropTarget } from "../core/file-drop";
+  import { createImageDropTarget } from "./image-drop";
   import { documents } from "../core/documents.svelte";
   import { on } from "../core/events";
   import { settings } from "../core/settings.svelte";
@@ -50,6 +52,8 @@
     const observer = new ResizeObserver(() => editor.view?.requestMeasure());
     observer.observe(host);
 
+    const offFileDrop = registerFileDropTarget(createImageDropTarget(() => editor.view));
+
     const offPreviewScroll = on("preview:scroll", ({ docId, line }) => {
       if (!settings.value.preview.scrollSync || settings.value.layout.viewMode !== "split") return;
       if (docId !== editor.activeId) return;
@@ -57,6 +61,7 @@
     });
 
     return () => {
+      offFileDrop();
       offPreviewScroll();
       observer.disconnect();
       mounted = false;

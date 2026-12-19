@@ -17,6 +17,7 @@
     Folder,
     FolderOpen,
     FolderPlus,
+    FolderX,
     Pencil,
     RefreshCw,
     Trash,
@@ -219,7 +220,7 @@
       { label: t("ui.files.refresh"), icon: RefreshCw, run: () => workspace.refresh() },
       { label: t("ui.files.reveal"), icon: ExternalLink, run: () => platform().revealInFileManager(root.path) },
       { kind: "separator" },
-      { label: t("ui.files.closeFolder"), icon: X, run: () => runCommand("file.closeFolder") },
+      { label: t("ui.files.closeFolder"), icon: FolderX, run: () => runCommand("file.closeFolder") },
     ]);
   }
 </script>
@@ -232,6 +233,7 @@
       <IconButton icon={FolderPlus} size="sm" label={t("ui.files.newFolder")} onclick={() => newFolder(rows[focusedIndex]?.node ?? null)} />
       <IconButton icon={RefreshCw} size="sm" label={t("ui.files.refresh")} onclick={() => workspace.refresh()} />
       <IconButton icon={ChevronsDownUp} size="sm" label={t("ui.files.collapseAll")} onclick={collapseAll} />
+      <IconButton icon={FolderX} size="sm" label={t("ui.files.closeFolder")} onclick={() => runCommand("file.closeFolder")} />
     </div>
   </div>
   <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->

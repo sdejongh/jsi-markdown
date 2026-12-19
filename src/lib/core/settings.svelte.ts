@@ -36,6 +36,10 @@ export interface Settings {
     autosave: "off" | "afterDelay" | "onFocusChange";
     /** In ms. */
     autosaveDelay: number;
+    /** Images dropped on a document: ask, link them where they are, or copy them next to it. */
+    imageDrop: "ask" | "link" | "copy";
+    /** Folder, relative to the document, that receives copied images. */
+    imageFolder: string;
   };
   preview: {
     /** Render theme id (see `$lib/themes`). */
@@ -121,6 +125,8 @@ export const defaultSettings: Settings = {
     maxLineWidth: 0,
     autosave: "off",
     autosaveDelay: 1500,
+    imageDrop: "ask",
+    imageFolder: "assets",
   },
   preview: { theme: "github", customCss: "", fontSize: 16, scrollSync: true },
   markdown: {

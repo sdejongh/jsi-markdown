@@ -1,4 +1,4 @@
-/** Resolving images/links relative to the active document, and file paste/drop. */
+/** Resolving images/links relative to the active document, and pasted file paths. */
 import { EditorSelection } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 import { documents } from "../core/documents.svelte";
@@ -112,43 +112,30 @@ export function pathsFromText(text: string): string[] | null {
   return paths;
 }
 
-function insertFiles(view: EditorView, paths: string[], pos?: number): void {
+function insertFiles(view: EditorView, paths: string[]): void {
   const docPath = documents.active?.path ?? null;
   const text = paths.map((path) => markdownForFile(path, docPath)).join("\n");
-  const at = pos ?? view.state.selection.main.from;
-  const to = pos === undefined ? view.state.selection.main.to : pos;
+  const { from, to } = view.state.selection.main;
   view.dispatch({
-    changes: { from: at, to, insert: text },
-    selection: EditorSelection.cursor(at + text.length),
+    changes: { from, to, insert: text },
+    selection: EditorSelection.cursor(from + text.length),
     scrollIntoView: true,
-    userEvent: pos === undefined ? "input.paste" : "input.drop",
+    userEvent: "input.paste",
   });
 }
 
 /**
- * Paste of image file paths / file URIs and drop of files inserts Markdown
- * image or link syntax (relative to the document when it is saved).
+ * Paste of image file paths / file URIs inserts Markdown image or link syntax
+ * (relative to the document when it is saved). Files dropped from the operating
+ * system are handled by `image-drop.ts`.
  */
-export const fileDropAndPaste = EditorView.domEventHandlers({
+export const filePaste = EditorView.domEventHandlers({
   paste(event, view) {
     const text = event.clipboardData?.getData("text/plain") ?? "";
     const paths = text ? pathsFromText(text) : null;
     if (!paths || !paths.some((path) => IMAGE_EXT.test(path))) return false;
     event.preventDefault();
     insertFiles(view, paths);
-    return true;
-  },
-  drop(event, view) {
-    const data = event.dataTransfer;
-    if (!data) return false;
-    const uriList = data.getData("text/uri-list");
-    const paths = uriList ? pathsFromText(uriList) : null;
-    if (!paths?.length) return false;
-    const pos = view.posAtCoords({ x: event.clientX, y: event.clientY });
-    if (pos === null) return false;
-    event.preventDefault();
-    insertFiles(view, paths, pos);
-    view.focus();
     return true;
   },
 });

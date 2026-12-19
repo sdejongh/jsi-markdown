@@ -1,4 +1,5 @@
 import type {
+  FileDragEvent,
   AppInfo,
   DirEntry,
   FileStat,
@@ -78,8 +79,10 @@ export interface Platform {
   /** `handler` resolves to true when the window may close. */
   onCloseRequested(handler: () => Promise<boolean>): Promise<() => void>;
   quit(): Promise<void>;
-  /** Files/folders handed to the app after startup (second instance, drag and drop). */
+  /** Files/folders handed to the app after startup (second instance, file manager). */
   onOpenPaths(handler: (paths: string[]) => void): Promise<() => void>;
+  /** Files dragged from the operating system over the window, then dropped or taken away. */
+  onFileDrag(handler: (event: FileDragEvent) => void): Promise<() => void>;
 
   /** URL usable in `<img src>` for a local file. */
   fileUrl(path: string): string;

@@ -23,7 +23,8 @@ import {
   type EditorHooks,
   type Slots,
 } from "./extensions";
-import { fileDropAndPaste, openLink, resolveImageUrl, slugify } from "./links";
+import { imageDropMark } from "./image-drop";
+import { filePaste, openLink, resolveImageUrl, slugify } from "./links";
 import { selectionStack } from "./selection-stack";
 
 /** Smallest single replacement turning `a` into `b` (common prefix/suffix trimmed). */
@@ -86,7 +87,8 @@ export class EditorController {
       },
       extra: [
         selectionStack,
-        fileDropAndPaste,
+        filePaste,
+        imageDropMark,
         EditorView.updateListener.of((update) => this.#onUpdate(update)),
       ],
     };

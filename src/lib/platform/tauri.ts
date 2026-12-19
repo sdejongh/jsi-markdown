@@ -34,6 +34,11 @@
  *     "app://open-paths"  payload string[]
  *     "mcp://request"     payload McpBridgeRequest
  *
+ *   Window drag and drop (`dragDropEnabled` in tauri.conf.json) is delivered by `onFileDrag`.
+ *   The native position is documented as physical pixels, but GTK and AppKit report it in
+ *   logical units; only Windows reports physical client pixels. `onFileDrag` normalises
+ *   it to CSS pixels.
+ *
  * Errors are returned as plain strings (Rust `Result<T, String>`).
  */
 import { convertFileSrc, invoke } from "@tauri-apps/api/core";
@@ -41,7 +46,7 @@ import { listen } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { open, save } from "@tauri-apps/plugin-dialog";
 import { openUrl, revealItemInDir } from "@tauri-apps/plugin-opener";
-import type { McpBridgeRequest } from "../core/types";
+import type { FileDragEvent, McpBridgeRequest } from "../core/types";
 import type { Platform } from "./types";
 
 let watchCounter = 0;
@@ -117,14 +122,29 @@ export const tauriPlatform: Platform = {
   },
   quit: () => getCurrentWindow().destroy(),
   async onOpenPaths(handler) {
-    const unlistenOpen = await listen<string[]>("app://open-paths", (event) => handler(event.payload));
-    const unlistenDrop = await getCurrentWindow().onDragDropEvent((event) => {
-      if (event.payload.type === "drop" && event.payload.paths.length > 0) handler(event.payload.paths);
+    return listen<string[]>("app://open-paths", (event) => handler(event.payload));
+  },
+  async onFileDrag(handler) {
+    const physical = /Windows/i.test(navigator.userAgent);
+    // Only `enter` and `drop` carry the paths: remember them for the `over` events.
+    let dragged: string[] = [];
+    return getCurrentWindow().onDragDropEvent(({ payload }) => {
+      if (payload.type === "leave") {
+        dragged = [];
+        handler({ type: "leave" });
+        return;
+      }
+      if (payload.type !== "over") dragged = payload.paths;
+      const scale = physical ? window.devicePixelRatio || 1 : 1;
+      const event: FileDragEvent = {
+        type: payload.type === "drop" ? "drop" : "over",
+        paths: dragged,
+        x: payload.position.x / scale,
+        y: payload.position.y / scale,
+      };
+      if (payload.type === "drop") dragged = [];
+      handler(event);
     });
-    return () => {
-      unlistenOpen();
-      unlistenDrop();
-    };
   },
 
   fileUrl: (path) => convertFileSrc(path),
