@@ -286,14 +286,16 @@ async fn forward(
     };
 
     if is_sse {
-        let mut buffer = String::new();
+        // Bytes are buffered and decoded per line: a UTF-8 character may span frames.
+        let mut buffer: Vec<u8> = Vec::new();
         let mut data = String::new();
         while let Some(frame) = body.frame().await {
             let Ok(frame) = frame else { break };
             let Ok(chunk) = frame.into_data() else { continue };
-            buffer.push_str(&String::from_utf8_lossy(&chunk));
-            while let Some(end) = buffer.find('\n') {
-                let line: String = buffer.drain(..=end).collect();
+            buffer.extend_from_slice(&chunk);
+            while let Some(end) = buffer.iter().position(|&b| b == b'\n') {
+                let raw: Vec<u8> = buffer.drain(..=end).collect();
+                let line = String::from_utf8_lossy(&raw);
                 let line = line.trim_end_matches(['\n', '\r']);
                 if line.is_empty() {
                     if !data.is_empty() {

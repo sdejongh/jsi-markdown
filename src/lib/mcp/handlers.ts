@@ -205,7 +205,17 @@ function settingsForAgent(): Record<string, unknown> {
 
 // --- Handlers ---------------------------------------------------------------------
 
-export function createHandlers(): Record<string, BridgeHandler> {
+export interface HandlerOptions {
+  /**
+   * `run_command` gives up after this delay: a command still running is most
+   * likely waiting for a dialog the user must answer (backstop for commands of
+   * other modules that prompt and are not in the policy's deny list).
+   */
+  commandTimeoutMs?: number;
+}
+
+export function createHandlers(options: HandlerOptions = {}): Record<string, BridgeHandler> {
+  const commandTimeoutMs = options.commandTimeoutMs ?? 5000;
   return {
     get_app_state(params) {
       onlyKeys(params, []);
@@ -705,11 +715,23 @@ export function createHandlers(): Record<string, BridgeHandler> {
       const refusal = commandRefusal(id, { active: documents.active, list: documents.list });
       if (refusal) fail(`Command "${id}" is not allowed through MCP: ${refusal}.`);
       if (!isCommandEnabled(id)) fail(`Command "${id}" is currently disabled (for example, it needs an open document).`);
-      let handled: boolean;
+      let handled: boolean | "timeout";
+      let timer: ReturnType<typeof setTimeout> | undefined;
       try {
-        handled = await executeCommand(id, params.args);
+        handled = await Promise.race([
+          executeCommand(id, params.args),
+          new Promise<"timeout">((resolve) => (timer = setTimeout(() => resolve("timeout"), commandTimeoutMs))),
+        ]);
       } catch (error) {
         fail(`Command "${id}" failed: ${errorText(error)}`);
+      } finally {
+        clearTimeout(timer);
+      }
+      if (handled === "timeout") {
+        fail(
+          `Command "${id}" is still running after ${commandTimeoutMs / 1000} s: it is probably waiting for a dialog in the application window. ` +
+            "It was not cancelled; prefer the dedicated tools, which never open dialogs.",
+        );
       }
       if (!handled) fail(`Command "${id}" did not apply in the current context (e.g. the editor does not have focus or nothing is selected).`);
       return { ran: id, active_document_id: documents.activeId };

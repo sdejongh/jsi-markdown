@@ -322,6 +322,7 @@ describe("commands", () => {
       { id: "test.mcp.noop", title: "x", category: "app", run: () => false },
       { id: "app.quit", title: "x", category: "app", run: () => {} },
       { id: "file.close", title: "x", category: "file", run: () => {} },
+      { id: "test.mcp.prompt", title: "x", category: "app", run: () => new Promise(() => {}) },
     ]);
     try {
       expect(await call("run_command", { id: "test.mcp.run" })).toMatchObject({ ran: "test.mcp.run" });
@@ -330,6 +331,10 @@ describe("commands", () => {
       expect(await callError("run_command", { id: "test.mcp.off" })).toMatch(/disabled/);
       expect(await callError("run_command", { id: "test.mcp.noop" })).toMatch(/did not apply/);
       expect(await callError("run_command", { id: "app.quit" })).toMatch(/not allowed/);
+      const quick = createHandlers({ commandTimeoutMs: 20 });
+      await expect(dispatch(quick, { id: "q", method: "run_command", params: { id: "test.mcp.prompt" } })).rejects.toThrow(
+        /still running.*dialog/,
+      );
       await call("new_document", { content: "x" });
       await call("write_document", { content: "dirty" });
       expect(await callError("run_command", { id: "file.close" })).toMatch(/unsaved changes/);

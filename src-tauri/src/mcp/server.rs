@@ -202,8 +202,28 @@ impl<B: Bridge> McpHandler<B> {
         }
         let timeout = if entry.spec.timeout_seconds.is_some() { self.timeouts.long } else { self.timeouts.default };
         match self.bridge.call(name, Value::Object(args), timeout).await {
-            Ok(value) => Ok(CallToolResult::success(format_result(value))),
+            Ok(mut value) => {
+                self.hide_protected(name, &mut value);
+                Ok(CallToolResult::success(format_result(value)))
+            }
             Err(message) => Ok(error_result(message)),
+        }
+    }
+}
+
+impl<B: Bridge> McpHandler<B> {
+    /// Drop listing/search entries located in a protected folder (e.g. when the
+    /// workspace is an ancestor of the settings folder).
+    fn hide_protected(&self, tool: &str, value: &mut Value) {
+        let key = match tool {
+            "search_workspace" => "results",
+            "list_workspace_files" => "entries",
+            _ => return,
+        };
+        if let Some(Value::Array(items)) = value.get_mut(key) {
+            items.retain(|item| {
+                !item.get("path").and_then(Value::as_str).is_some_and(|p| self.protected.contains(Path::new(p)))
+            });
         }
     }
 }

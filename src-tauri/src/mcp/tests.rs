@@ -30,6 +30,10 @@ impl Bridge for FakeBridge {
             "read_document" => Ok(json!({ "documentId": "doc-1", "totalLines": 1, "$text": "# Hello" })),
             "close_document" => Err("The document has unsaved changes: pass unsaved".into()),
             "export_document" => Ok(json!({ "timeout": timeout.as_secs() })),
+            "search_workspace" => Ok(json!({ "results": [
+                { "path": params["secret"].as_str().unwrap_or_default(), "matches": [] },
+                { "path": "/public/a.md", "matches": [] },
+            ] })),
             "list_documents" => {
                 tokio::time::sleep(Duration::from_millis(200)).await;
                 Ok(json!([]))
@@ -233,6 +237,15 @@ async fn protected_paths_are_refused_before_the_bridge() {
     assert_eq!(result["isError"], true);
     assert!(result["content"][0]["text"].as_str().unwrap().contains("Access denied"));
     assert!(bridge.calls.lock().unwrap().is_empty());
+
+    // Results located in the protected folder are dropped from listings.
+    let handler = McpHandler::new(bridge.clone(), ProtectedPaths::new([dir.path().to_path_buf()]), Timeouts::default());
+    let mut args = rmcp::model::JsonObject::new();
+    args.insert("query".into(), json!("token"));
+    args.insert("secret".into(), json!(secret));
+    let result = serde_json::to_value(handler.run_tool("search_workspace", Some(args)).await.unwrap()).unwrap();
+    let text = result["content"][0]["text"].as_str().unwrap();
+    assert!(text.contains("/public/a.md") && !text.contains("settings.json"), "{text}");
     server.stop().await;
 }
 
@@ -349,4 +362,37 @@ async fn stdio_relay_reports_an_unreachable_app() {
     assert!(reply["error"]["message"].as_str().unwrap().contains("Cannot reach"));
     drop(client_in);
     relay.await.unwrap();
+}
+
+#[tokio::test]
+async fn bare_2025_client_without_mirrored_headers() {
+    // What a 2025-06-18 / 2025-11-25 HTTP client sends: no Mcp-Method / Mcp-Name,
+    // and no MCP-Protocol-Version on `initialize`.
+    let (server, _) = start_server(ProtectedPaths::default()).await;
+    let port = server.port;
+    let base = vec![
+        ("Authorization", format!("Bearer {TOKEN}")),
+        ("Content-Type", "application/json".to_string()),
+        ("Accept", "application/json, text/event-stream".to_string()),
+    ];
+    let mut versioned = base.clone();
+    versioned.push(("MCP-Protocol-Version", "2025-06-18".to_string()));
+
+    let init = send(port, "POST", "/mcp", &base, Some(json!({ "jsonrpc": "2.0", "id": 1, "method": "initialize",
+        "params": { "protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": { "name": "c", "version": "1" } } }))).await;
+    assert_eq!(init.status, 200, "{}", init.body);
+    assert_eq!(init.json()["result"]["protocolVersion"], "2025-06-18");
+
+    let notified = send(port, "POST", "/mcp", &versioned, Some(json!({ "jsonrpc": "2.0", "method": "notifications/initialized" }))).await;
+    assert_eq!(notified.status, 202, "{}", notified.body);
+    let list = send(port, "POST", "/mcp", &versioned, Some(json!({ "jsonrpc": "2.0", "id": 2, "method": "tools/list" }))).await;
+    assert_eq!(list.status, 200, "{}", list.body);
+    let call = send(port, "POST", "/mcp", &versioned, Some(json!({ "jsonrpc": "2.0", "id": 3, "method": "tools/call",
+        "params": { "name": "get_app_state", "arguments": {} } }))).await;
+    assert_eq!(call.status, 200, "{}", call.body);
+    assert!(call.json()["result"]["content"][0]["text"].as_str().unwrap().contains("doc-1"));
+    // Without any version header (2025-03-26 clients) it still works.
+    let list = send(port, "POST", "/mcp", &base, Some(json!({ "jsonrpc": "2.0", "id": 4, "method": "tools/list" }))).await;
+    assert_eq!(list.status, 200, "{}", list.body);
+    server.stop().await;
 }

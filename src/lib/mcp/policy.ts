@@ -8,7 +8,11 @@
  * dialog-free tool (open_document, save_document, close_document,
  * export_document, open_folder). Conditional rules apply to commands that are
  * only safe in some states (saving an untitled document asks for a name,
- * closing or reloading a dirty document asks for confirmation).
+ * closing or reloading a dirty document asks for confirmation). Backstop:
+ * `run_command` stops waiting after a few seconds and reports that the
+ * command is probably blocked on a dialog. MAINTENANCE: any command whose
+ * `run()` reaches `ask()`, `promptText()` or a native picker must be listed
+ * in `DENIED` (or get a conditional rule).
  *
  * Settings rule: the `mcp` section (enabled flag, port, token) is neither
  * readable nor writable through MCP. Every other setting is validated against
@@ -26,6 +30,7 @@ const DENIED: Record<string, string> = {
   "file.openFolder": "it opens a folder picker; use open_folder with a path",
   "file.saveAs": "it opens a save dialog; use save_document with a path",
   "insert.image": "it may open a file picker; insert Markdown image syntax with insert_text",
+  "edit.goToLine": "it opens a prompt; use go_to_line",
 };
 
 export interface DocsView {
