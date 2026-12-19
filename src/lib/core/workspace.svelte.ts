@@ -67,11 +67,18 @@ class WorkspaceStore {
     }
   }
 
-  closeFolder(): void {
+  /**
+   * Close the folder and the documents opened from it (unsaved ones are asked about
+   * first). Resolves to false, leaving everything as it was, when the user cancels.
+   */
+  async closeFolder(): Promise<boolean> {
+    const folder = this.folder;
+    if (folder && !(await documents.closeInside(folder))) return false;
     this.#unwatch?.();
     this.#unwatch = null;
     this.root = null;
     settings.value.workspace.folder = null;
+    return true;
   }
 
   /** Find a loaded node by path. */

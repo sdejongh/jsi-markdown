@@ -10,7 +10,8 @@ import { platform } from "../platform";
 import { ask, notify } from "./dialogs";
 import { editorBridge } from "./editor-bridge";
 import { emit } from "./events";
-import { basename, dirname, joinPath } from "./paths";
+import { basename, dirname, isInsideDir, joinPath } from "./paths";
+import { diffLines, type TextDiff } from "./text-diff";
 import { settings } from "./settings.svelte";
 
 export interface Doc {
@@ -281,25 +282,74 @@ class DocumentsStore {
   async close(id: string | null = this.activeId, options: { force?: boolean } = {}): Promise<boolean> {
     const doc = this.byId(id);
     if (!doc) return true;
-    if (doc.dirty && !options.force) {
-      this.activeId = doc.id;
-      const answer = await ask({
-        title: t("core.dialog.unsaved.title"),
-        message: t("core.dialog.unsaved.message", { name: doc.name }),
-        detail: t("core.dialog.unsaved.detail"),
-        buttons: [
-          { id: "save", label: t("core.dialog.unsaved.save"), kind: "primary" },
-          { id: "discard", label: t("core.dialog.unsaved.discard"), kind: "danger" },
-          { id: "cancel", label: t("core.dialog.cancel") },
-        ],
-        cancelId: "cancel",
-      });
-      if (answer === "cancel" || answer === null) return false;
-      if (answer === "save" && !(await this.save(doc.id))) return false;
-    }
+    if (doc.dirty && !options.force && !(await this.#resolveUnsaved(doc))) return false;
     if (doc.path) this.#closedPaths.push(doc.path);
     this.#drop(doc.id);
     return true;
+  }
+
+  /**
+   * Close every document located in `dir` (used when the folder is closed). Unsaved
+   * documents are asked about one by one first; nothing is closed when one is cancelled
+   * or cannot be saved. Resolves to false in that case.
+   */
+  async closeInside(dir: string): Promise<boolean> {
+    const inside = this.list.filter((doc) => doc.path !== null && isInsideDir(dir, doc.path));
+    const active = this.activeId;
+    for (const doc of inside) {
+      if (doc.dirty && !(await this.#resolveUnsaved(doc))) {
+        if (this.byId(active)) this.activeId = active;
+        return false;
+      }
+    }
+    for (const doc of inside) {
+      if (doc.path) this.#closedPaths.push(doc.path);
+      this.#drop(doc.id);
+    }
+    return true;
+  }
+
+  /** Unsaved changes of a document, compared with its file on disk (nothing for a new file). */
+  async unsavedChanges(id: string): Promise<TextDiff> {
+    const doc = this.byId(id);
+    if (!doc) return diffLines("", "");
+    let saved = "";
+    if (doc.path) {
+      try {
+        saved = normalizeEol(await platform().readTextFile(doc.path));
+      } catch {
+        // The file is gone or unreadable: saving would write every line.
+      }
+    }
+    return diffLines(saved, this.getText(doc.id));
+  }
+
+  /**
+   * Ask what to do with the unsaved changes of a document, and save when asked to.
+   * Resolves to false when the user cancels or the save fails; the tab is left open.
+   */
+  async #resolveUnsaved(doc: Doc): Promise<boolean> {
+    this.activeId = doc.id;
+    const answer = await ask({
+      title: t("core.dialog.unsaved.title"),
+      message: t("core.dialog.unsaved.message", { name: doc.name }),
+      detail: t("core.dialog.unsaved.detail"),
+      buttons: [
+        { id: "save", label: t("core.dialog.unsaved.save"), kind: "primary" },
+        { id: "discard", label: t("core.dialog.unsaved.discard"), kind: "danger" },
+        { id: "cancel", label: t("core.dialog.cancel") },
+      ],
+      cancelId: "cancel",
+      changes: {
+        showLabel: t("core.dialog.unsaved.showChanges"),
+        hideLabel: t("core.dialog.unsaved.hideChanges"),
+        emptyLabel: t("core.dialog.unsaved.noChanges"),
+        truncatedLabel: t("core.dialog.unsaved.truncated"),
+        load: () => this.unsavedChanges(doc.id),
+      },
+    });
+    if (answer === "cancel" || answer === null) return false;
+    return answer !== "save" || (await this.save(doc.id));
   }
 
   async closeAll(): Promise<boolean> {
@@ -322,21 +372,7 @@ class DocumentsStore {
    */
   async confirmUnsaved(): Promise<boolean> {
     for (const doc of [...this.list]) {
-      if (!doc.dirty) continue;
-      this.activeId = doc.id;
-      const answer = await ask({
-        title: t("core.dialog.unsaved.title"),
-        message: t("core.dialog.unsaved.message", { name: doc.name }),
-        detail: t("core.dialog.unsaved.detail"),
-        buttons: [
-          { id: "save", label: t("core.dialog.unsaved.save"), kind: "primary" },
-          { id: "discard", label: t("core.dialog.unsaved.discard"), kind: "danger" },
-          { id: "cancel", label: t("core.dialog.cancel") },
-        ],
-        cancelId: "cancel",
-      });
-      if (answer === "cancel" || answer === null) return false;
-      if (answer === "save" && !(await this.save(doc.id))) return false;
+      if (doc.dirty && !(await this.#resolveUnsaved(doc))) return false;
     }
     return true;
   }

@@ -56,3 +56,13 @@ export const MARKDOWN_EXTENSIONS = [".md", ".markdown", ".mdown", ".mkd", ".mdx"
 export function isMarkdownPath(path: string): boolean {
   return MARKDOWN_EXTENSIONS.includes(extname(path));
 }
+
+/** Is `path` located in `dir` or one of its sub-folders? */
+export function isInsideDir(dir: string, path: string): boolean {
+  const segments = (value: string) => value.split(/[\\/]+/).filter(Boolean);
+  const base = segments(dir);
+  const target = segments(path);
+  if (target.length <= base.length) return false;
+  const caseless = /^[A-Za-z]:/.test(base[0] ?? "");
+  return base.every((part, i) => (caseless ? part.toLowerCase() === target[i].toLowerCase() : part === target[i]));
+}

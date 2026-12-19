@@ -356,6 +356,8 @@ describe("commands", () => {
     expect(commandRefusal("file.saveAll", { active: saved, list: [saved, untitled] })).toMatch(/untitled/);
     expect(commandRefusal("file.closeOthers", { active: untitled, list: [untitled, saved] })).toBeNull();
     expect(commandRefusal("file.closeAll", { active: saved, list: [untitled, saved] })).toMatch(/unsaved/);
+    expect(commandRefusal("file.closeFolder", { active: saved, list: [untitled, saved] })).toMatch(/unsaved/);
+    expect(commandRefusal("file.closeFolder", { active: saved, list: [saved] })).toBeNull();
   });
 });
 

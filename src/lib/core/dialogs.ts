@@ -4,6 +4,7 @@
  * Core logic calls `ask()` / `promptText()` / `notify()`; the UI layer provides
  * the implementation by calling `registerDialogHost()` once at startup.
  */
+import type { TextDiff } from "./text-diff";
 
 export interface AskButton {
   /** Value resolved when this button is chosen. */
@@ -11,6 +12,19 @@ export interface AskButton {
   /** Already translated label. */
   label: string;
   kind?: "primary" | "danger" | "default";
+}
+
+/** "Show changes" toggle of a question: the dialog stays open and shows a diff. */
+export interface AskChanges {
+  /** Already translated labels. */
+  showLabel: string;
+  hideLabel: string;
+  /** Shown when the diff is empty. */
+  emptyLabel: string;
+  /** Shown when the diff was cut short. */
+  truncatedLabel: string;
+  /** Called the first time the changes are shown. */
+  load: () => Promise<TextDiff>;
 }
 
 export interface AskOptions {
@@ -27,6 +41,8 @@ export interface AskOptions {
     checked?: boolean;
     onchange: (checked: boolean) => void;
   };
+  /** Optional diff the user can display before answering. */
+  changes?: AskChanges;
 }
 
 export interface PromptOptions {

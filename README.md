@@ -10,6 +10,7 @@ JSI Markdown is a desktop Markdown editor for Linux, Windows and macOS. It is bu
 - Folder workspace with tabs, a heading outline and search in files.
 - Drag images from the file manager into the document, in source or live mode: they are linked where they are or copied into an `assets` folder next to the document.
 - Right-click an image or a link in the document to copy the image next to the document (remote images are downloaded) or to remove it.
+- Closing a folder closes the documents opened from it. Unsaved documents are asked about one by one, and the changes can be shown as a diff before deciding.
 - Keymap presets: VS Code (default), Sublime Text, JetBrains, Emacs and Vim (modal), with per-command custom shortcuts.
 - Interface in English and French, light and dark.
 

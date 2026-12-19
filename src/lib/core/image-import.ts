@@ -5,7 +5,7 @@
 import { t } from "../i18n/index.svelte";
 import { platform } from "../platform";
 import { ask, notify } from "./dialogs";
-import { basename, dirname, extname, isAbsolute, joinPath, resolvePath, stripExt } from "./paths";
+import { basename, dirname, extname, isAbsolute, isInsideDir, joinPath, resolvePath, stripExt } from "./paths";
 import { settings } from "./settings.svelte";
 import { workspace } from "./workspace.svelte";
 
@@ -25,18 +25,7 @@ export function sanitizeImageFolder(name: string): string {
   return parts.join("/") || DEFAULT_IMAGE_FOLDER;
 }
 
-function segments(path: string): string[] {
-  return path.split(/[\\/]+/).filter(Boolean);
-}
-
-/** Is `path` located in `dir` or one of its sub-folders? */
-export function isInsideDir(dir: string, path: string): boolean {
-  const base = segments(dir);
-  const target = segments(path);
-  if (target.length <= base.length) return false;
-  const caseless = /^[A-Za-z]:/.test(base[0] ?? "");
-  return base.every((part, i) => (caseless ? part.toLowerCase() === target[i].toLowerCase() : part === target[i]));
-}
+export { isInsideDir };
 
 /** `photo.png` -> `photo-2.png`, `photo-3.png`... until the name is free (case-insensitive). */
 export function uniqueFileName(name: string, taken: ReadonlySet<string>): string {

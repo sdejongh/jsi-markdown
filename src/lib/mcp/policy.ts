@@ -66,6 +66,11 @@ export function commandRefusal(id: string, docs?: DocsView): string | null {
       return list.some((d) => d.dirty)
         ? "a document has unsaved changes (a confirmation dialog would open); use close_document per document"
         : null;
+    case "file.closeFolder":
+      // Closing the folder closes its documents; the folder is not known here, so any unsaved document blocks.
+      return list.some((d) => d.dirty)
+        ? "a document has unsaved changes (a confirmation dialog could open); use save_document or close_document per document first"
+        : null;
   }
   return null;
 }
