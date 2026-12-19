@@ -74,7 +74,7 @@ src-tauri/src/
    `editorBridge()`.
 4. **i18n**: no hard-coded user-facing strings. Add keys to your module's namespace file in
    both `locales/en/` and `locales/fr/` (same key set; a test compares them).
-5. **Performance**: heavy dependencies (mermaid, katex, docx, highlight.js languages) are
+5. **Performance**: heavy dependencies (mermaid, katex, the exporters, highlight.js languages) are
    loaded with dynamic `import()` only when needed. Nothing is fetched from the network at
    runtime: no CDN, fonts and assets are bundled.
 6. **Security**: rendered Markdown is always sanitised (DOMPurify). Opened documents are
