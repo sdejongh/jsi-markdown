@@ -112,6 +112,12 @@ export function registerCoreCommands(): () => void {
       category: "view",
       run: () => void (settings.value.layout.statusBarVisible = !settings.value.layout.statusBarVisible),
     },
+    {
+      id: "view.toggleToolbar",
+      title: "core.cmd.view.toggleToolbar",
+      category: "view",
+      run: () => void (settings.value.layout.toolbarVisible = !settings.value.layout.toolbarVisible),
+    },
     { id: "view.toggleZen", title: "core.cmd.view.toggleZen", category: "view", run: () => void (uiState.zen = !uiState.zen) },
     { id: "view.nextTab", title: "core.cmd.view.nextTab", category: "view", run: () => documents.cycle(1) },
     { id: "view.previousTab", title: "core.cmd.view.previousTab", category: "view", run: () => documents.cycle(-1) },

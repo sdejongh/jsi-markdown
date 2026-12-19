@@ -25,6 +25,7 @@ export default {
   "cmd.view.showOutline": "Affichage : plan du document",
   "cmd.view.showSearch": "Affichage : rechercher dans les fichiers",
   "cmd.view.toggleStatusBar": "Affichage : afficher/masquer la barre d'état",
+  "cmd.view.toggleToolbar": "Affichage : afficher/masquer la barre de mise en forme",
   "cmd.view.toggleZen": "Affichage : mode zen",
   "cmd.view.nextTab": "Affichage : onglet suivant",
   "cmd.view.previousTab": "Affichage : onglet précédent",

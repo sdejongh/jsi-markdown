@@ -102,3 +102,27 @@ export function resetAllUserKeys(): void {}
 export function findConflicts(_key: string, _exceptCommandId?: string): string[] {
   return [];
 }
+
+/**
+ * Chords typed so far of an unfinished multi-chord sequence (e.g. "mod+k"),
+ * or null. Reactive: the status bar shows it while waiting for the next chord.
+ */
+export function pendingSequence(): string | null {
+  return null;
+}
+
+/**
+ * Status text of a modal preset for the status bar (e.g. "NORMAL", "INSERT",
+ * "VISUAL" for Vim), or null for non-modal presets. Reactive.
+ */
+export function modalStatus(): string | null {
+  return null;
+}
+
+/**
+ * Temporarily stop resolving key events to commands (used by the shortcut
+ * recorder while it captures keys). Returns a function that resumes.
+ */
+export function suspendKeymaps(): () => void {
+  return () => {};
+}

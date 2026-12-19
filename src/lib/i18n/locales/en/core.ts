@@ -25,6 +25,7 @@ export default {
   "cmd.view.showOutline": "View: Show Outline",
   "cmd.view.showSearch": "View: Search in Files",
   "cmd.view.toggleStatusBar": "View: Toggle Status Bar",
+  "cmd.view.toggleToolbar": "View: Toggle Formatting Toolbar",
   "cmd.view.toggleZen": "View: Toggle Zen Mode",
   "cmd.view.nextTab": "View: Next Tab",
   "cmd.view.previousTab": "View: Previous Tab",

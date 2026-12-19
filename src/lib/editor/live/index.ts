@@ -7,6 +7,7 @@
  * The document text is never modified by the extension itself.
  */
 import type { Extension } from "@codemirror/state";
+import type { MarkdownExtension } from "@lezer/markdown";
 
 export interface LivePreviewOptions {
   /** Resolve an image `src` found in the document to a displayable URL. */
@@ -18,6 +19,14 @@ export interface LivePreviewOptions {
   /** Render ```mermaid blocks as diagrams. Default true. */
   mermaid?: boolean;
 }
+
+/**
+ * Lezer Markdown parser extensions for the syntax this app supports beyond
+ * CommonMark + GFM (inline/block math, YAML front matter, footnotes,
+ * callouts...). The editor passes them to `markdown({ extensions })` in every
+ * mode so the syntax tree is the same for source highlighting and live preview.
+ */
+export const markdownParserExtensions: MarkdownExtension = [];
 
 export function livePreview(_options: LivePreviewOptions = {}): Extension {
   return [];

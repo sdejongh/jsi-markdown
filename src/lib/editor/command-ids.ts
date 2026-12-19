@@ -117,6 +117,7 @@ export const CORE_COMMAND_IDS = [
   "view.showOutline",
   "view.showSearch",
   "view.toggleStatusBar",
+  "view.toggleToolbar",
   "view.toggleZen",
   "view.nextTab",
   "view.previousTab",

@@ -88,6 +88,8 @@ export interface Settings {
     /** Editor share of the split view, 0..1. */
     splitRatio: number;
     statusBarVisible: boolean;
+    /** Formatting toolbar above the editor. */
+    toolbarVisible: boolean;
   };
   workspace: {
     folder: string | null;
@@ -151,6 +153,7 @@ export const defaultSettings: Settings = {
     sidebarWidth: 260,
     splitRatio: 0.5,
     statusBarVisible: true,
+    toolbarVisible: true,
   },
   workspace: {
     folder: null,
