@@ -80,7 +80,7 @@ describe("canCopyLocally", () => {
   it("offers the copy for files outside the document folder and for remote images", () => {
     expect(canCopyLocally(image, { kind: "local", path: "/pics/a.png", inside: false })).toBe(true);
     expect(canCopyLocally(image, { kind: "remote", url: "https://example.com/a.png" })).toBe(true);
-    expect(canCopyLocally(link, { kind: "local", path: "/docs/report.pdf", inside: false })).toBe(true);
+    expect(canCopyLocally(link, { kind: "local", path: "/pics/photo.jpg", inside: false })).toBe(true);
   });
 
   it("does not offer it when there is nothing to copy", () => {
@@ -88,5 +88,8 @@ describe("canCopyLocally", () => {
     expect(canCopyLocally(image, null)).toBe(false);
     expect(canCopyLocally(link, { kind: "remote", url: "https://example.com" })).toBe(false);
     expect(canCopyLocally(link, { kind: "local", path: "/other/notes.md", inside: false })).toBe(false);
+    // Only image files are copied, whatever the syntax claims.
+    expect(canCopyLocally(image, { kind: "local", path: "/home/me/.ssh/id_rsa", inside: false })).toBe(false);
+    expect(canCopyLocally(link, { kind: "local", path: "/docs/report.pdf", inside: false })).toBe(false);
   });
 });

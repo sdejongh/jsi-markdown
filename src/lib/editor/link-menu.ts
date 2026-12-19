@@ -8,8 +8,15 @@ import { EditorView } from "@codemirror/view";
 import type { SyntaxNode } from "@lezer/common";
 import { ask, notify, openContextMenu, type ContextMenuEntry } from "../core/dialogs";
 import { documents } from "../core/documents.svelte";
-import { copyLinkTargetNextTo, isInsideDir, resolveLinkTarget, sanitizeImageFolder, type LinkTarget } from "../core/image-import";
-import { basename, dirname, isMarkdownPath, joinPath } from "../core/paths";
+import {
+  copyLinkTargetNextTo,
+  isImagePath,
+  isInsideDir,
+  resolveLinkTarget,
+  sanitizeImageFolder,
+  type LinkTarget,
+} from "../core/image-import";
+import { basename, dirname, joinPath } from "../core/paths";
 import { settings } from "../core/settings.svelte";
 import { workspace } from "../core/workspace.svelte";
 import { t } from "../i18n/index.svelte";
@@ -78,13 +85,15 @@ export function removalChange(state: EditorState, link: LinkAt): ChangeSpec {
   return { from: line.from, to: gap ? state.doc.line(next).to + 1 : line.to + 1 };
 }
 
-/** Can the file behind this link be copied next to the document? */
+/**
+ * Can the file behind this link be copied next to the document? Only image files are:
+ * a document is untrusted, and `![logo](../.ssh/id_rsa)` must not get a private file
+ * copied into a folder that may be shared.
+ */
 export function canCopyLocally(link: LinkAt, target: LinkTarget | null): target is LinkTarget {
   if (!target) return false;
   if (target.kind === "remote") return link.kind === "image";
-  if (target.inside) return false;
-  // A link to another Markdown document is a reference, not an attachment.
-  return link.kind === "image" || !isMarkdownPath(target.path);
+  return !target.inside && isImagePath(target.path);
 }
 
 function errorMessage(error: unknown): string {

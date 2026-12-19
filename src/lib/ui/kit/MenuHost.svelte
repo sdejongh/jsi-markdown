@@ -38,7 +38,10 @@
       left = Math.max(margin, Math.min(left, innerWidth - width - margin));
       top = Math.max(margin, Math.min(top, innerHeight - height - margin));
       position = { left, top, ready: true };
-      element.focus();
+      // The menu is hidden until `ready` is rendered, and a hidden element cannot take focus.
+      void tick().then(() => {
+        if (menuStore.current === current) element?.focus();
+      });
       // Keyboard-opened dropdowns highlight the first item.
       if (current.anchor) move(1);
     });
