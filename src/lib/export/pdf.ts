@@ -19,9 +19,7 @@ export function printCss(context: ExportContext): string {
   const background = themeBackground(context.themeId, context.scheme);
   return [
     `html,body{margin:0;padding:0;background:${background}}`,
-    // Dark pages keep white paper margins (owned by the print settings): inset the text so it
-    // does not touch the edge of the dark area.
-    `.markdown-body{max-width:none;margin:0;padding:${context.scheme === "dark" ? "0 6mm" : "0"}}`,
+    `.markdown-body{max-width:none;margin:0;padding:0}`,
     `.markdown-body :is(img,svg,video){max-width:100%;height:auto}`,
     // `break-word`, not `anywhere`: the latter shrinks table columns until words split letter by letter.
     `.markdown-body :is(td,th,a,code){overflow-wrap:break-word}`,
@@ -30,7 +28,10 @@ export function printCss(context: ExportContext): string {
 }
 
 export function resolvePdfOptions(context: ExportContext): PdfOptions {
-  return { ...settings.value.export.pdf, ...context.options.pdf };
+  const options: PdfOptions = { ...settings.value.export.pdf, ...context.options.pdf };
+  // The native side fills the whole sheet with the theme background, margins included.
+  if (options.printBackground) options.background = themeBackground(context.themeId, context.scheme);
+  return options;
 }
 
 export async function exportPdf(context: ExportContext, outputPath: string): Promise<void> {

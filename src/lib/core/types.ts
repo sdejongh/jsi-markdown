@@ -98,6 +98,11 @@ export interface PdfOptions {
   marginBottom: number;
   marginLeft: number;
   printBackground: boolean;
+  /**
+   * `#rrggbb` painted over the whole sheet, margins included (theme background).
+   * Set by the exporter, not a user setting.
+   */
+  background?: string;
 }
 
 export interface McpStatus {

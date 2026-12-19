@@ -329,6 +329,7 @@ mod tests {
             margin_bottom: m[2],
             margin_left: m[3],
             print_background: true,
+            background: None,
         }
     }
 

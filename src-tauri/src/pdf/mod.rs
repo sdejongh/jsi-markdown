@@ -102,6 +102,7 @@
 //! - Debug builds only: `JSI_MARKDOWN_PDF_SMOKE=<jobs.json>` runs a headless smoke test
 //!   (see `smoke.rs`) instead of starting the application UI.
 
+mod background;
 mod page;
 
 #[cfg(target_os = "linux")]
@@ -156,6 +157,10 @@ pub struct PdfOptions {
     pub margin_bottom: f64,
     pub margin_left: f64,
     pub print_background: bool,
+    /// `#rrggbb` painted over the whole sheet, margins included, under the content
+    /// (only with `print_background`). Absent or white: nothing is added.
+    #[serde(default)]
+    pub background: Option<String>,
 }
 
 /// Render `html` (a complete, self-contained document) to a PDF at `path`.
@@ -256,6 +261,12 @@ pub(crate) async fn export<R: Runtime>(
     tuning: Tuning,
 ) -> Result<(), String> {
     let geometry = page::validate_options(options)?;
+    let sheet_background = options
+        .background
+        .as_deref()
+        .filter(|_| options.print_background)
+        .and_then(background::parse_color)
+        .filter(|&rgb| rgb != (255, 255, 255));
     let output = page::validate_output_path(path)?;
     if html.trim().is_empty() {
         return Err("The document to print is empty".into());
@@ -399,6 +410,12 @@ pub(crate) async fn export<R: Runtime>(
             .map_err(|e| format!("Cannot read the generated PDF: {e}"))?;
         if !page::looks_like_pdf(&head[..n]) {
             return Err("The print engine did not produce a PDF file".to_string());
+        }
+        // Best effort: a PDF that cannot be patched is delivered as printed.
+        if let Some(rgb) = sheet_background {
+            if let Some(patched) = std::fs::read(&partial).ok().and_then(|pdf| background::add_page_background(&pdf, rgb)) {
+                let _ = std::fs::write(&partial, patched);
+            }
         }
         partial
             .persist(&output)
