@@ -78,8 +78,10 @@ export interface SearchMatch {
   column: number;
   /** Match length in UTF-16 code units. */
   length: number;
-  /** The full line text (trimmed to a reasonable length by the backend). */
+  /** The line text, shortened around the match by the backend when the line is long. */
   preview: string;
+  /** UTF-16 offset of the match start within `preview` (equals `column` unless shortened). */
+  previewColumn: number;
 }
 
 export interface SearchFileResult {

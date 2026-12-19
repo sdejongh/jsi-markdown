@@ -98,10 +98,11 @@
 
   /** The line preview, trimmed around the match so it stays visible in a narrow sidebar. */
   function segments(match: SearchMatch) {
-    const start = Math.max(0, match.column - PREVIEW_CONTEXT);
-    const prefix = (start > 0 ? "…" : "") + match.preview.slice(start, match.column).trimStart();
-    const hit = match.preview.slice(match.column, match.column + match.length);
-    const suffix = match.preview.slice(match.column + match.length);
+    const at = match.previewColumn;
+    const start = Math.max(0, at - PREVIEW_CONTEXT);
+    const prefix = (start > 0 ? "…" : "") + match.preview.slice(start, at).trimStart();
+    const hit = match.preview.slice(at, at + match.length);
+    const suffix = match.preview.slice(at + match.length);
     return { prefix, hit, suffix };
   }
 

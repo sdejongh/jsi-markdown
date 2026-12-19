@@ -28,11 +28,14 @@ pub struct SearchOptions {
 }
 
 #[derive(Debug, Serialize, Clone, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
 pub struct SearchMatch {
     pub line: usize,
     pub column: usize,
     pub length: usize,
     pub preview: String,
+    /// UTF-16 offset of the match start within `preview` (differs from `column` on shortened lines).
+    pub preview_column: usize,
 }
 
 #[derive(Debug, Serialize, Clone, PartialEq, Eq)]
@@ -56,22 +59,26 @@ fn utf16_len(s: &str) -> usize {
 }
 
 /// Shorten a long line around the match start (byte offset), on char boundaries.
-fn make_preview(line: &str, match_start: usize) -> String {
+/// Returns the preview and the UTF-16 offset of the match start inside it.
+fn make_preview(line: &str, match_start: usize) -> (String, usize) {
+    let before = &line[..match_start];
     if line.chars().count() <= PREVIEW_MAX_CHARS {
-        return line.to_string();
+        return (line.to_string(), utf16_len(before));
     }
-    let match_char = line[..match_start].chars().count();
+    let match_char = before.chars().count();
     let start_char = match_char.saturating_sub(PREVIEW_CONTEXT_BEFORE);
     let text: String = line.chars().skip(start_char).take(PREVIEW_MAX_CHARS).collect();
     let mut out = String::new();
     if start_char > 0 {
         out.push('\u{2026}');
     }
+    let kept_before: String = before.chars().skip(start_char).collect();
+    let preview_column = utf16_len(&out) + utf16_len(&kept_before);
     out.push_str(&text);
     if start_char + PREVIEW_MAX_CHARS < line.chars().count() {
         out.push('\u{2026}');
     }
-    out
+    (out, preview_column)
 }
 
 /// Find matches in already-decoded text. Stops after `limit` matches.
@@ -84,11 +91,13 @@ pub fn search_text(text: &str, re: &Regex, limit: usize) -> Vec<SearchMatch> {
             if m.start() == m.end() {
                 continue;
             }
+            let (preview, preview_column) = make_preview(line, m.start());
             out.push(SearchMatch {
                 line: index + 1,
                 column: utf16_len(&line[..m.start()]),
                 length: utf16_len(m.as_str()),
-                preview: make_preview(line, m.start()),
+                preview,
+                preview_column,
             });
             if out.len() >= limit {
                 return out;
@@ -248,6 +257,9 @@ mod tests {
         assert!(m.preview.contains("needle"));
         assert!(m.preview.chars().count() <= PREVIEW_MAX_CHARS + 2);
         assert!(m.preview.starts_with('\u{2026}') && m.preview.ends_with('\u{2026}'));
+        let units: Vec<u16> = m.preview.encode_utf16().collect();
+        let hit = String::from_utf16(&units[m.preview_column..m.preview_column + m.length]).unwrap();
+        assert_eq!(hit, "needle");
     }
 
     #[test]

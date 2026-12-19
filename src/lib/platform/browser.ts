@@ -160,7 +160,7 @@ export const browserPlatform: Platform = {
       if (!path.startsWith(root) || typeof value !== "string") continue;
       const matches = value.split("\n").flatMap((text, index) => {
         const column = (options?.caseSensitive ? text : text.toLowerCase()).indexOf(needle);
-        return column < 0 ? [] : [{ line: index + 1, column, length: query.length, preview: text }];
+        return column < 0 ? [] : [{ line: index + 1, column, length: query.length, preview: text, previewColumn: column }];
       });
       if (matches.length) results.push({ path, matches });
     }
