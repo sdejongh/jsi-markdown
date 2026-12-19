@@ -199,6 +199,18 @@ class DocumentsStore {
     return this.#write(doc, target);
   }
 
+  /**
+   * Save a document to an explicit path without any dialog (used by the MCP
+   * bridge). A tab already showing `path` is closed. Resolves to false on failure.
+   */
+  async saveTo(id: string, path: string): Promise<boolean> {
+    const doc = this.byId(id);
+    if (!doc) return false;
+    const other = this.byPath(path);
+    if (other && other.id !== doc.id) this.#drop(other.id);
+    return this.#write(doc, path);
+  }
+
   async saveAll(): Promise<boolean> {
     let ok = true;
     for (const doc of [...this.list]) {

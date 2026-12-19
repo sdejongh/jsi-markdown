@@ -1,0 +1,464 @@
+[
+  {
+    "name": "get_app_state",
+    "title": "Get application state",
+    "description": "Return a snapshot of the running JSI Markdown editor: the open documents (tabs) with their id, file path (null for an untitled document), display name, dirty flag (true = unsaved changes) and line count; the id of the active document; the view mode (source, split, live or preview); the workspace folder shown in the sidebar (or null); the render theme used for the preview and exports; and the UI colour theme. Call this first to discover document ids. Document ids look like \"doc-3\" and stay valid until the tab is closed.",
+    "inputSchema": { "type": "object", "properties": {}, "additionalProperties": false },
+    "readOnly": true
+  },
+  {
+    "name": "list_documents",
+    "title": "List open documents",
+    "description": "List the documents currently open as tabs, in tab order. Each entry has: id (use it as document_id in other tools), path (absolute file path, or null if never saved), name, dirty (true when there are unsaved changes), active (true for the focused tab) and lines (number of lines).",
+    "inputSchema": { "type": "object", "properties": {}, "additionalProperties": false },
+    "readOnly": true
+  },
+  {
+    "name": "open_document",
+    "title": "Open a file",
+    "description": "Open a Markdown or text file from disk in a new tab and make it the active document. If the file is already open, its existing tab is activated instead. Returns the document (id, path, name, dirty, lines).",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "path": { "type": "string", "description": "Absolute path of the file to open, e.g. /home/me/notes/todo.md or C:\\Users\\me\\notes\\todo.md." }
+      },
+      "required": ["path"],
+      "additionalProperties": false
+    },
+    "pathArgs": ["path"]
+  },
+  {
+    "name": "new_document",
+    "title": "Create a document",
+    "description": "Create a new untitled document in a new tab, optionally with initial content, and make it active. It exists only in memory until saved with save_document (which then needs a path). Returns the new document (id, name...).",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "content": { "type": "string", "description": "Initial Markdown text. Default: empty." },
+        "name": { "type": "string", "description": "Tab name shown until the document is saved, e.g. \"Draft\". Default: Untitled-N." }
+      },
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "activate_document",
+    "title": "Activate a document",
+    "description": "Bring an open document's tab to the front so that it becomes the active document (the one shown in the editor and used when document_id is omitted).",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "document_id": { "type": "string", "description": "Id of an open document, from list_documents." }
+      },
+      "required": ["document_id"],
+      "additionalProperties": false
+    },
+    "idempotent": true
+  },
+  {
+    "name": "close_document",
+    "title": "Close a document",
+    "description": "Close a document's tab. Never shows a dialog. If the document has unsaved changes you must say what to do with them through `unsaved`: \"save\" writes the file first (fails for an untitled document: save it with a path first), \"discard\" throws the changes away. Without `unsaved`, closing a dirty document fails with an error and nothing is closed.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "document_id": { "type": "string", "description": "Id of the document to close. Default: the active document." },
+        "unsaved": { "type": "string", "enum": ["save", "discard"], "description": "What to do with unsaved changes." }
+      },
+      "additionalProperties": false
+    },
+    "destructive": true
+  },
+  {
+    "name": "save_document",
+    "title": "Save a document",
+    "description": "Write a document to disk. Without `path`, saves to the document's current file (an untitled document requires `path`). With `path`, saves to that file (\"save as\"): the tab is then attached to the new path. An existing file at `path` is overwritten. Returns the saved document.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "document_id": { "type": "string", "description": "Id of the document. Default: the active document." },
+        "path": { "type": "string", "description": "Absolute destination path, usually ending in .md." }
+      },
+      "additionalProperties": false
+    },
+    "destructive": true,
+    "pathArgs": ["path"]
+  },
+  {
+    "name": "read_document",
+    "title": "Read a document",
+    "description": "Read the current text of an open document as shown in the editor, including unsaved changes. Optionally restrict to a range of lines (1-based, inclusive). Returns a first content block with metadata (document id, name, path, dirty flag, total line count, returned range) and a second block with the text. With line_numbers=true each returned line is prefixed with its number and a tab (\"12\\t...\"), which helps when you plan to call replace_lines; do not include those prefixes in text you write back.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "document_id": { "type": "string", "description": "Id of the document. Default: the active document." },
+        "start_line": { "type": "integer", "minimum": 1, "description": "First line to return (1-based). Default: 1." },
+        "end_line": { "type": "integer", "minimum": 1, "description": "Last line to return (1-based, inclusive). Default: the last line." },
+        "line_numbers": { "type": "boolean", "description": "Prefix each line with its 1-based number and a tab. Default: false." }
+      },
+      "additionalProperties": false
+    },
+    "readOnly": true
+  },
+  {
+    "name": "get_outline",
+    "title": "Get the heading outline",
+    "description": "Return the headings of a document (Markdown # headings, ignoring fenced code) as a list of { level (1-6), text, line (1-based), anchor (the id used for links in the rendered output) }.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "document_id": { "type": "string", "description": "Id of the document. Default: the active document." }
+      },
+      "additionalProperties": false
+    },
+    "readOnly": true
+  },
+  {
+    "name": "search_document",
+    "title": "Search in a document",
+    "description": "Find occurrences of a string or regular expression in an open document. Returns { total, truncated, matches: [{ line (1-based), column (1-based, in UTF-16 characters), text (the matched text), line_text (the whole line, cut at 300 characters) }] }. Matching is done line by line, so a pattern cannot span several lines.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "query": { "type": "string", "minLength": 1, "description": "Text or JavaScript regular expression to search for." },
+        "document_id": { "type": "string", "description": "Id of the document. Default: the active document." },
+        "regex": { "type": "boolean", "description": "Interpret query as a JavaScript regular expression. Default: false." },
+        "case_sensitive": { "type": "boolean", "description": "Default: false." },
+        "max_results": { "type": "integer", "minimum": 1, "maximum": 5000, "description": "Maximum number of matches returned. Default: 200." }
+      },
+      "required": ["query"],
+      "additionalProperties": false
+    },
+    "readOnly": true
+  },
+  {
+    "name": "get_selection",
+    "title": "Get the selection",
+    "description": "Return the main selection (or cursor) of a document: { text (selected text, empty for a plain cursor), start: { line, column }, end: { line, column } } with 1-based lines and columns. Useful to act on what the user highlighted in the editor.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "document_id": { "type": "string", "description": "Id of the document. Default: the active document." }
+      },
+      "additionalProperties": false
+    },
+    "readOnly": true
+  },
+  {
+    "name": "write_document",
+    "title": "Replace the whole text",
+    "description": "Replace the entire text of an open document. The change appears live in the editor, marks the document dirty (it is not saved to disk: call save_document) and is a single undo step for the user. Prefer edit_document or replace_lines for local changes in large documents.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "content": { "type": "string", "description": "The complete new Markdown text." },
+        "document_id": { "type": "string", "description": "Id of the document. Default: the active document." }
+      },
+      "required": ["content"],
+      "additionalProperties": false
+    },
+    "destructive": true,
+    "idempotent": true
+  },
+  {
+    "name": "edit_document",
+    "title": "Edit by exact replacement",
+    "description": "Apply one or more exact string replacements to an open document, in order, as a single undo step. For each edit, old_text must match the current text exactly (whitespace and line breaks included). If old_text is not found, or is found several times while replace_all is false, the whole call fails and nothing is changed: add surrounding context to make old_text unique. Returns the number of replacements per edit. The document becomes dirty (not saved).",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "edits": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 100,
+          "items": {
+            "type": "object",
+            "properties": {
+              "old_text": { "type": "string", "minLength": 1, "description": "Exact text to find." },
+              "new_text": { "type": "string", "description": "Replacement text (may be empty to delete)." },
+              "replace_all": { "type": "boolean", "description": "Replace every occurrence instead of requiring exactly one. Default: false." }
+            },
+            "required": ["old_text", "new_text"],
+            "additionalProperties": false
+          }
+        },
+        "document_id": { "type": "string", "description": "Id of the document. Default: the active document." }
+      },
+      "required": ["edits"],
+      "additionalProperties": false
+    },
+    "destructive": true
+  },
+  {
+    "name": "replace_lines",
+    "title": "Replace a range of lines",
+    "description": "Replace lines start_line..end_line (1-based, inclusive) of an open document with `text` (which may contain several lines, or be empty to delete the lines). To insert without deleting, use insert_text with position { line }. Single undo step; the document becomes dirty. Returns the new total line count.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "start_line": { "type": "integer", "minimum": 1, "description": "First line to replace (1-based)." },
+        "end_line": { "type": "integer", "minimum": 1, "description": "Last line to replace (1-based, inclusive, >= start_line)." },
+        "text": { "type": "string", "description": "Replacement text, without a trailing newline (one is kept automatically)." },
+        "document_id": { "type": "string", "description": "Id of the document. Default: the active document." }
+      },
+      "required": ["start_line", "end_line", "text"],
+      "additionalProperties": false
+    },
+    "destructive": true
+  },
+  {
+    "name": "insert_text",
+    "title": "Insert text",
+    "description": "Insert text into an open document as a single undo step. position: \"cursor\" inserts at the editor cursor, replacing the current selection if there is one; \"start\" / \"end\" insert at the beginning / end of the document; { \"line\": N } inserts before line N (1-based; N = line count + 1 appends after the last line, on a new line). Add your own newlines where needed, e.g. end the text with \"\\n\" when inserting whole lines before a line.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "text": { "type": "string", "description": "Text to insert." },
+        "position": {
+          "description": "Where to insert. Default: \"cursor\".",
+          "anyOf": [
+            { "type": "string", "enum": ["cursor", "start", "end"] },
+            {
+              "type": "object",
+              "properties": { "line": { "type": "integer", "minimum": 1 } },
+              "required": ["line"],
+              "additionalProperties": false
+            }
+          ]
+        },
+        "document_id": { "type": "string", "description": "Id of the document. Default: the active document." }
+      },
+      "required": ["text"],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "set_selection",
+    "title": "Select text",
+    "description": "Select a range (or place the cursor) in a document and scroll it into view. Lines and columns are 1-based; column 1 is before the first character of the line. Omit end_line/end_column to place a plain cursor. Activates the document.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "start_line": { "type": "integer", "minimum": 1 },
+        "start_column": { "type": "integer", "minimum": 1, "description": "Default: 1." },
+        "end_line": { "type": "integer", "minimum": 1, "description": "Default: start_line." },
+        "end_column": { "type": "integer", "minimum": 1, "description": "Default: start_column when end_line is omitted, else 1." },
+        "document_id": { "type": "string", "description": "Id of the document. Default: the active document." }
+      },
+      "required": ["start_line"],
+      "additionalProperties": false
+    },
+    "idempotent": true
+  },
+  {
+    "name": "go_to_line",
+    "title": "Go to a line",
+    "description": "Move the editor cursor to the start of a line (1-based) and scroll it into view. Activates the document.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "line": { "type": "integer", "minimum": 1 },
+        "document_id": { "type": "string", "description": "Id of the document. Default: the active document." }
+      },
+      "required": ["line"],
+      "additionalProperties": false
+    },
+    "idempotent": true
+  },
+  {
+    "name": "set_view_mode",
+    "title": "Set the view mode",
+    "description": "Change how documents are displayed: \"source\" (Markdown source with syntax colouring), \"split\" (source and rendered preview side by side), \"live\" (WYSIWYG-like: Markdown rendered in place while typing), \"preview\" (rendered output only, read-only).",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "mode": { "type": "string", "enum": ["source", "split", "live", "preview"] }
+      },
+      "required": ["mode"],
+      "additionalProperties": false
+    },
+    "idempotent": true
+  },
+  {
+    "name": "list_render_themes",
+    "title": "List render themes",
+    "description": "List the themes available for the rendered Markdown (preview and exports): { id, name, description, scheme (light, dark or auto), active }.",
+    "inputSchema": { "type": "object", "properties": {}, "additionalProperties": false },
+    "readOnly": true
+  },
+  {
+    "name": "set_render_theme",
+    "title": "Set the render theme",
+    "description": "Choose the theme of the rendered preview (and of exports, unless a separate export theme is configured). Use an id from list_render_themes.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "theme": { "type": "string", "description": "Render theme id." }
+      },
+      "required": ["theme"],
+      "additionalProperties": false
+    },
+    "idempotent": true
+  },
+  {
+    "name": "set_ui_theme",
+    "title": "Set the UI theme",
+    "description": "Choose the colour scheme of the application interface: \"light\", \"dark\", or \"system\" (follow the operating system).",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "theme": { "type": "string", "enum": ["system", "light", "dark"] }
+      },
+      "required": ["theme"],
+      "additionalProperties": false
+    },
+    "idempotent": true
+  },
+  {
+    "name": "list_export_formats",
+    "title": "List export formats",
+    "description": "List the formats export_document can produce on this machine: { id, label, extension, kind }. Native formats are html, pdf, docx, odt and epub; when Pandoc is installed, extra formats appear with ids like \"pandoc:latex\".",
+    "inputSchema": { "type": "object", "properties": {}, "additionalProperties": false },
+    "readOnly": true
+  },
+  {
+    "name": "export_document",
+    "title": "Export a document",
+    "description": "Render an open document (including unsaved changes) and write it to a file in another format. Never shows a dialog. An existing file at output_path is overwritten. Can take a while for PDF and large documents.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "format": { "type": "string", "description": "Format id from list_export_formats, e.g. \"pdf\", \"html\", \"docx\", \"odt\", \"epub\", \"pandoc:latex\"." },
+        "output_path": { "type": "string", "description": "Absolute path of the file to write, with the format's extension." },
+        "document_id": { "type": "string", "description": "Id of the document. Default: the active document." },
+        "options": {
+          "type": "object",
+          "description": "Optional overrides of the export settings.",
+          "properties": {
+            "theme": { "type": "string", "description": "Render theme id (see list_render_themes)." },
+            "title": { "type": "string", "description": "Document title. Default: front matter title, first heading, or file name." },
+            "embed_images": { "type": "boolean", "description": "HTML only: inline images as data URIs." },
+            "pdf": {
+              "type": "object",
+              "description": "PDF page setup.",
+              "properties": {
+                "page_size": { "type": "string", "enum": ["A4", "A5", "A3", "Letter", "Legal"] },
+                "landscape": { "type": "boolean" },
+                "margin_top": { "type": "number", "minimum": 0, "maximum": 100, "description": "Millimetres." },
+                "margin_right": { "type": "number", "minimum": 0, "maximum": 100 },
+                "margin_bottom": { "type": "number", "minimum": 0, "maximum": 100 },
+                "margin_left": { "type": "number", "minimum": 0, "maximum": 100 },
+                "print_background": { "type": "boolean" }
+              },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "required": ["format", "output_path"],
+      "additionalProperties": false
+    },
+    "pathArgs": ["output_path"],
+    "timeoutSeconds": 180
+  },
+  {
+    "name": "open_folder",
+    "title": "Open a folder",
+    "description": "Open a folder as the workspace: it is shown as a file tree in the sidebar and becomes the default root of list_workspace_files and search_workspace.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "path": { "type": "string", "description": "Absolute path of the folder." }
+      },
+      "required": ["path"],
+      "additionalProperties": false
+    },
+    "idempotent": true,
+    "pathArgs": ["path"]
+  },
+  {
+    "name": "list_workspace_files",
+    "title": "List files",
+    "description": "List the entries of a folder (default: the workspace folder). Returns { root, entries: [{ path, name, is_dir }], truncated }. Hidden entries (starting with a dot) and node_modules are skipped when recursive.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "path": { "type": "string", "description": "Absolute folder path. Default: the workspace folder." },
+        "recursive": { "type": "boolean", "description": "Walk sub-folders too. Default: false." },
+        "markdown_only": { "type": "boolean", "description": "Only list Markdown/text files (folders are still listed when not recursive). Default: false." },
+        "max_entries": { "type": "integer", "minimum": 1, "maximum": 10000, "description": "Default: 1000." }
+      },
+      "additionalProperties": false
+    },
+    "readOnly": true,
+    "pathArgs": ["path"]
+  },
+  {
+    "name": "search_workspace",
+    "title": "Search in files",
+    "description": "Search the text files of a folder (default: the workspace folder) for a string or regular expression, like the sidebar search. Returns { results: [{ path, matches: [{ line (1-based), column (1-based), text (the line) }] }], total }. Saved file contents are searched, not unsaved editor changes.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "query": { "type": "string", "minLength": 1 },
+        "path": { "type": "string", "description": "Absolute folder path. Default: the workspace folder." },
+        "regex": { "type": "boolean", "description": "Default: false." },
+        "case_sensitive": { "type": "boolean", "description": "Default: false." },
+        "whole_word": { "type": "boolean", "description": "Default: false." },
+        "max_results": { "type": "integer", "minimum": 1, "maximum": 5000, "description": "Maximum number of matches overall. Default: 500." }
+      },
+      "required": ["query"],
+      "additionalProperties": false
+    },
+    "readOnly": true,
+    "pathArgs": ["path"]
+  },
+  {
+    "name": "list_commands",
+    "title": "List application commands",
+    "description": "List the commands of the application (the same ones as the command palette and keyboard shortcuts): { id, title, category, enabled, allowed }. `allowed` is false for commands that run_command refuses (they would open a dialog, quit the app or change the MCP server).",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "category": { "type": "string", "enum": ["file", "edit", "format", "insert", "view", "navigate", "export", "app"], "description": "Only list one category." }
+      },
+      "additionalProperties": false
+    },
+    "readOnly": true
+  },
+  {
+    "name": "run_command",
+    "title": "Run an application command",
+    "description": "Run an application command by id (see list_commands), exactly as if the user had chosen it in the command palette. Editing and formatting commands (e.g. format.bold, edit.moveLineDown, insert.table) act on the active document at its current selection: use activate_document and set_selection first. Commands that would block on a dialog or quit the app are refused (use the dedicated tools instead: open_document, save_document, close_document, export_document, open_folder); file.save/saveAll are refused when an untitled document would need a file name, file.close*/reload when unsaved changes would be lost.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Command id, e.g. \"format.bold\"." },
+        "args": { "description": "Optional argument passed to the command (rarely needed)." }
+      },
+      "required": ["id"],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "get_settings",
+    "title": "Get settings",
+    "description": "Return the user settings as JSON (sections: locale, appearance, editor, preview, markdown, keybindings, export, layout, workspace). The MCP server's own settings are not exposed.",
+    "inputSchema": { "type": "object", "properties": {}, "additionalProperties": false },
+    "readOnly": true
+  },
+  {
+    "name": "update_settings",
+    "title": "Update settings",
+    "description": "Change user settings with a partial object deep-merged into the current settings, e.g. { \"editor\": { \"fontSize\": 16 }, \"markdown\": { \"mermaid\": false } }. Keys and value types must match get_settings; unknown keys or invalid values fail the whole call. The \"mcp\" section cannot be changed. Changes apply immediately and are persisted. Returns the updated settings.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "patch": { "type": "object", "description": "Partial settings object." }
+      },
+      "required": ["patch"],
+      "additionalProperties": false
+    },
+    "idempotent": true
+  }
+]

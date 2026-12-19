@@ -31,6 +31,15 @@ tempfile = "3"
 tauri-plugin-window-state = "2"
 
 # --- mcp: add dependencies below this line ---
+rmcp = { version = "3.16", default-features = false, features = ["server", "transport-streamable-http-server"] }
+hyper = { version = "1", features = ["server", "client", "http1"] }
+hyper-util = { version = "0.1", default-features = false, features = ["tokio"] }
+http = "1"
+http-body-util = "0.1"
+bytes = "1"
+tokio-util = "0.7"
+dirs = "7"
+base64 = "0.23"
 
 # --- pdf: add dependencies below this line (platform specific ones go in [target.*] tables at the end of the file) ---
 
