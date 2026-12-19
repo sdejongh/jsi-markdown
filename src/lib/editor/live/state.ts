@@ -104,6 +104,12 @@ export function touches(ranges: readonly SelRange[], from: number, to: number): 
   return false;
 }
 
+/** True when a non-empty selection range strictly contains `from..to` (without touching it). */
+export function enclosed(ranges: readonly SelRange[], from: number, to: number): boolean {
+  for (const r of ranges) if (r.from < from && r.to > to) return true;
+  return false;
+}
+
 /** True when a selection endpoint lies strictly inside `from..to`. */
 export function touchesStrictly(ranges: readonly SelRange[], from: number, to: number): boolean {
   for (const r of ranges) {

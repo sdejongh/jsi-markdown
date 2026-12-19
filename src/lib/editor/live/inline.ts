@@ -7,7 +7,7 @@ import { EditorState, type Range } from "@codemirror/state";
 import { Decoration } from "@codemirror/view";
 import { syntaxTree } from "@codemirror/language";
 import { IterMode, type SyntaxNode, type Tree } from "@lezer/common";
-import { touches, touchesStrictly, type ResolvedOptions, type SelRange } from "./state";
+import { enclosed, touches, touchesStrictly, type ResolvedOptions, type SelRange } from "./state";
 import { fenceInfo, imageInfo } from "./blocks";
 import {
   CalloutIconWidget,
@@ -450,7 +450,7 @@ export function buildInlineDecorations(state: EditorState, input: InlineBuildInp
               leadRe.test(doc.sliceString(line.from, node.from)) &&
               /^[ \t]*(?:\\)?$/.test(doc.sliceString(node.to, line.to)) &&
               leadRe.exec(doc.sliceString(line.from, node.from))![0].length === node.from - line.from;
-            decos.push(Decoration.replace({ widget: new ImageWidget(src, info.alt, !alone) }).range(node.from, node.to));
+            decos.push(Decoration.replace({ widget: new ImageWidget(src, info.alt, !alone, enclosed(ranges, node.from, node.to)) }).range(node.from, node.to));
             return false;
           }
           case "Autolink": {
@@ -480,7 +480,7 @@ export function buildInlineDecorations(state: EditorState, input: InlineBuildInp
             }
             const display = content.from - node.from === 2;
             const tex = doc.sliceString(content.from, content.to);
-            decos.push(Decoration.replace({ widget: new MathWidget(tex, display) }).range(node.from, node.to));
+            decos.push(Decoration.replace({ widget: new MathWidget(tex, display, enclosed(ranges, node.from, node.to)) }).range(node.from, node.to));
             return false;
           }
           case "FootnoteReference": {

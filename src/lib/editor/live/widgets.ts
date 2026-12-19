@@ -13,6 +13,12 @@ import { buildTableModel, linePrefixLength, renderTable } from "./render/table";
 
 const LINE_HEIGHT = 26;
 
+/** Widgets fully inside a selection get this class (native selection is hidden inside widgets). */
+function markSelected(dom: HTMLElement, selected: boolean): HTMLElement {
+  dom.classList.toggle("cm-lp-selected", selected);
+  return dom;
+}
+
 function measureLater(view: EditorView) {
   view.requestMeasure();
 }
@@ -74,16 +80,22 @@ export class ImageWidget extends WidgetType {
     readonly alt: string,
     /** Shares its line with text: rendered smaller. */
     readonly inText = false,
+    readonly selected = false,
   ) {
     super();
   }
   eq(other: ImageWidget) {
-    return other.src === this.src && other.alt === this.alt && other.inText === this.inText;
+    return other.src === this.src && other.alt === this.alt && other.inText === this.inText && other.selected === this.selected;
   }
   toDOM(view: EditorView) {
     const el = buildImage(view, this.src, this.alt, false);
     if (this.inText) el.classList.add("cm-lp-image-in-text");
-    return el;
+    return markSelected(el, this.selected);
+  }
+  updateDOM(dom: HTMLElement, _view: EditorView, from: ImageWidget): boolean {
+    if (from.src !== this.src || from.alt !== this.alt || from.inText !== this.inText) return false;
+    markSelected(dom, this.selected);
+    return true;
   }
   ignoreEvent(e: Event) {
     // Let the editor place the caret (which reveals the source), but not start drags.
@@ -122,17 +134,23 @@ export class MathWidget extends WidgetType {
   constructor(
     readonly tex: string,
     readonly display: boolean,
+    readonly selected = false,
   ) {
     super();
   }
   eq(other: MathWidget) {
-    return other.tex === this.tex && other.display === this.display;
+    return other.tex === this.tex && other.display === this.display && other.selected === this.selected;
   }
   toDOM(view: EditorView) {
     const el = document.createElement("span");
     el.className = this.display ? "cm-lp-math cm-lp-math-display-inline" : "cm-lp-math cm-lp-math-inline";
     fillMath(el, this.tex, this.display, () => measureLater(view));
-    return el;
+    return markSelected(el, this.selected);
+  }
+  updateDOM(dom: HTMLElement, _view: EditorView, from: MathWidget): boolean {
+    if (from.tex !== this.tex || from.display !== this.display) return false;
+    markSelected(dom, this.selected);
+    return true;
   }
   ignoreEvent() {
     return false;
@@ -144,11 +162,12 @@ export class MathBlockWidget extends WidgetType {
   constructor(
     readonly tex: string,
     readonly preview: boolean,
+    readonly selected = false,
   ) {
     super();
   }
   eq(other: MathBlockWidget) {
-    return other.tex === this.tex && other.preview === this.preview;
+    return other.tex === this.tex && other.preview === this.preview && other.selected === this.selected;
   }
   toDOM(view: EditorView) {
     const el = document.createElement("div");
@@ -157,13 +176,14 @@ export class MathBlockWidget extends WidgetType {
     inner.className = "cm-lp-math";
     el.appendChild(inner);
     fillMath(inner, this.tex, true, () => measureLater(view));
-    return el;
+    return markSelected(el, this.selected);
   }
   updateDOM(dom: HTMLElement, view: EditorView, from: MathBlockWidget): boolean {
     if (from.preview !== this.preview) return false;
     const inner = dom.firstElementChild as HTMLElement | null;
     if (!inner) return false;
-    fillMath(inner, this.tex, true, () => measureLater(view));
+    markSelected(dom, this.selected);
+    if (from.tex !== this.tex) fillMath(inner, this.tex, true, () => measureLater(view));
     return true;
   }
   get estimatedHeight() {
@@ -186,11 +206,14 @@ export class MermaidWidget extends WidgetType {
     readonly source: string,
     readonly dark: boolean,
     readonly preview: boolean,
+    readonly selected = false,
   ) {
     super();
   }
   eq(other: MermaidWidget) {
-    return other.source === this.source && other.dark === this.dark && other.preview === this.preview;
+    return (
+      other.source === this.source && other.dark === this.dark && other.preview === this.preview && other.selected === this.selected
+    );
   }
   toDOM(view: EditorView) {
     const el = document.createElement("div");
@@ -199,7 +222,7 @@ export class MermaidWidget extends WidgetType {
     inner.className = "cm-lp-diagram-body";
     el.appendChild(inner);
     this.fill(inner, view, false);
-    return el;
+    return markSelected(el, this.selected);
   }
   private fill(inner: HTMLElement, view: EditorView, debounce: boolean) {
     const hit = peekDiagram(this.source, this.dark);
@@ -230,8 +253,9 @@ export class MermaidWidget extends WidgetType {
     if (from.preview !== this.preview) return false;
     const inner = dom.firstElementChild as HTMLElement | null;
     if (!inner) return false;
+    markSelected(dom, this.selected);
     // Keep showing the previous diagram while the new source is rendered.
-    this.fill(inner, view, true);
+    if (from.source !== this.source || from.dark !== this.dark) this.fill(inner, view, true);
     return true;
   }
   get estimatedHeight() {
@@ -248,11 +272,19 @@ export class MermaidWidget extends WidgetType {
 /* ------------------------------------------------------------------ */
 
 export class TableWidget extends WidgetType {
-  constructor(readonly source: string) {
+  constructor(
+    readonly source: string,
+    readonly selected = false,
+  ) {
     super();
   }
   eq(other: TableWidget) {
-    return other.source === this.source;
+    return other.source === this.source && other.selected === this.selected;
+  }
+  updateDOM(dom: HTMLElement, _view: EditorView, from: TableWidget): boolean {
+    if (from.source !== this.source) return false;
+    markSelected(dom, this.selected);
+    return true;
   }
   toDOM(view: EditorView) {
     const wrap = document.createElement("div");
@@ -261,7 +293,7 @@ export class TableWidget extends WidgetType {
     const model = buildTableModel(this.source);
     wrap.appendChild(renderTable(model, { math: opts.math, onAsync: () => measureLater(view) }));
     wrap.addEventListener("mousedown", (e) => onTableMouseDown(view, wrap, e));
-    return wrap;
+    return markSelected(wrap, this.selected);
   }
   get estimatedHeight() {
     const rows = this.source.split("\n").length - 1;
@@ -305,11 +337,19 @@ function onTableMouseDown(view: EditorView, wrap: HTMLElement, e: MouseEvent) {
 /* ------------------------------------------------------------------ */
 
 export class FrontMatterWidget extends WidgetType {
-  constructor(readonly source: string) {
+  constructor(
+    readonly source: string,
+    readonly selected = false,
+  ) {
     super();
   }
   eq(other: FrontMatterWidget) {
-    return other.source === this.source;
+    return other.source === this.source && other.selected === this.selected;
+  }
+  updateDOM(dom: HTMLElement, _view: EditorView, from: FrontMatterWidget): boolean {
+    if (from.source !== this.source) return false;
+    markSelected(dom, this.selected);
+    return true;
   }
   toDOM() {
     const el = document.createElement("div");
@@ -338,7 +378,7 @@ export class FrontMatterWidget extends WidgetType {
         el.append(raw);
       }
     }
-    return el;
+    return markSelected(el, this.selected);
   }
   get estimatedHeight() {
     return Math.max(1, this.source.split("\n").length - 2) * 20 + 18;

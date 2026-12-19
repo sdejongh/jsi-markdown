@@ -14,7 +14,7 @@ import { EditorSelection, EditorState, StateField, Transaction, type Range, type
 import { Decoration, EditorView, type DecorationSet, WidgetType } from "@codemirror/view";
 import { syntaxTree } from "@codemirror/language";
 import type { SyntaxNode, Tree } from "@lezer/common";
-import { isDarkTheme, liveOptions, revealField, touches, type ResolvedOptions, type SelRange } from "./state";
+import { enclosed, isDarkTheme, liveOptions, revealField, touches, type ResolvedOptions, type SelRange } from "./state";
 import { FrontMatterWidget, ImagePreviewWidget, MathBlockWidget, MermaidWidget, TableWidget } from "./widgets";
 import { linePrefixLength } from "./render/table";
 
@@ -159,16 +159,16 @@ export function imageInfo(state: EditorState, node: SyntaxNode): { src: string; 
   return { src, alt };
 }
 
-function widgetFor(c: BlockCandidate, dark: boolean, preview: boolean): WidgetType | null {
+function widgetFor(c: BlockCandidate, dark: boolean, preview: boolean, selected = false): WidgetType | null {
   switch (c.kind) {
     case "table":
-      return preview ? null : new TableWidget(c.source);
+      return preview ? null : new TableWidget(c.source, selected);
     case "math":
-      return new MathBlockWidget(c.content, preview);
+      return new MathBlockWidget(c.content, preview, selected);
     case "mermaid":
-      return new MermaidWidget(c.content, dark, preview);
+      return new MermaidWidget(c.content, dark, preview, selected);
     case "frontmatter":
-      return preview ? null : new FrontMatterWidget(c.source);
+      return preview ? null : new FrontMatterWidget(c.source, selected);
   }
 }
 
@@ -191,7 +191,9 @@ export function buildBlockDecorations(
       const w = widgetFor(c, dark, true);
       if (w) decos.push(Decoration.widget({ widget: w, block: true, side: 1 }).range(c.to));
     } else {
-      const w = widgetFor(c, dark, false);
+      const selected = enclosed(ranges, c.from, c.to);
+      if (selected) keyParts.push(`s${i}`);
+      const w = widgetFor(c, dark, false, selected);
       if (w) {
         replaced.add(c.nodeFrom);
         decos.push(Decoration.replace({ widget: w, block: true }).range(c.from, c.to));
@@ -216,7 +218,11 @@ export function revealKey(
 ): string {
   if (!ranges.length) return "";
   const parts: string[] = [];
-  for (let i = 0; i < candidates.length; i++) if (touches(ranges, candidates[i].from, candidates[i].to)) parts.push(String(i));
+  for (let i = 0; i < candidates.length; i++) {
+    const c = candidates[i];
+    if (touches(ranges, c.from, c.to)) parts.push(String(i));
+    else if (enclosed(ranges, c.from, c.to)) parts.push(`s${i}`);
+  }
   const replaced = candidates.filter((c) => !touches(ranges, c.from, c.to));
   for (const img of revealedImages(state, ranges, tree)) {
     if (replaced.some((c) => img.lineEnd >= c.from && img.lineEnd <= c.to)) continue;

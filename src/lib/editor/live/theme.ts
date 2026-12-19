@@ -42,6 +42,15 @@ export const livePreviewTheme = EditorView.baseTheme({
     lineHeight: "1.65",
   },
 
+  /* Rendered widgets inside a selection: the native selection is hidden in them. */
+  ".cm-lp-table-wrap ::selection, .cm-lp-math ::selection, .cm-lp-diagram ::selection, .cm-lp-frontmatter ::selection, .cm-lp-image ::selection":
+    { backgroundColor: "transparent" },
+  ".cm-lp-selected": {
+    backgroundColor: "var(--editor-selection, rgba(59, 108, 246, 0.2))",
+    borderRadius: "var(--radius-sm, 0.25rem)",
+  },
+  ".cm-lp-image.cm-lp-selected img": { opacity: "0.75" },
+
   /* Headings */
   ".cm-line.cm-lp-heading": {
     color: "var(--syntax-heading, inherit)",
@@ -260,7 +269,8 @@ export const livePreviewTheme = EditorView.baseTheme({
     fontFamily: mono,
     fontSize: "0.88em",
     lineHeight: "1.55",
-    backgroundColor: bgSubtle,
+    // Translucent so the selection layer drawn under the text stays visible.
+    backgroundColor: codeBg,
     paddingLeft: "calc(6px + 0.9em)",
     paddingRight: "0.9em",
     boxShadow: `inset 1px 0 0 ${border}, inset -1px 0 0 ${border}`,
