@@ -6,7 +6,7 @@ import { settings } from "../core/settings.svelte";
 import { allKeys, setLocale, t } from "../i18n/index.svelte";
 import { exportActiveWithDialog, exportDocument, exportMarkdown, listExportFormats, registerExportCommands } from "./index";
 import { resetFormatCache } from "./formats";
-import { pandocReader } from "./pandoc";
+import { pandocReader, stripTocMarkers } from "./pandoc";
 import { installFakePlatform, SAMPLE_MD, stubMermaid, type FakePlatform } from "./test-utils";
 
 let platform: FakePlatform;
@@ -111,6 +111,7 @@ describe("exportMarkdown routing", () => {
         output: "/out/a.tex",
         resourcePath: "/docs",
         standalone: true,
+        extraArgs: [],
       },
     ]);
     expect(pandocReader("2.19")).toBe("gfm+footnotes+tex_math_dollars+yaml_metadata_block+task_lists");
@@ -255,5 +256,13 @@ describe("commands and i18n", () => {
     setLocale("fr");
     expect(t("export.cmd.export.pdf")).toBe("Exporter en PDF…");
     expect(t("export.format.plain")).not.toBe(t("export.format.html"));
+  });
+});
+
+describe("stripTocMarkers", () => {
+  it("removes marker lines outside fenced code and reports them", () => {
+    const source = "# A\n\n[TOC]\n\ntext\n\n```md\n[TOC]\n```\n\n[[toc]]\n";
+    expect(stripTocMarkers(source)).toEqual({ markdown: "# A\n\n\ntext\n\n```md\n[TOC]\n```\n\n", hadToc: true });
+    expect(stripTocMarkers("plain [TOC] inline")).toEqual({ markdown: "plain [TOC] inline", hadToc: false });
   });
 });

@@ -36,15 +36,39 @@ export function writerSupported(writer: string, version: string | null): boolean
   return !min || atLeast(parsePandocVersion(version), min[0], min[1]);
 }
 
+/**
+ * Remove the app's `[TOC]` / `[[toc]]` marker lines (Pandoc would print them
+ * literally) outside fenced code. `hadToc` tells the caller to ask Pandoc for
+ * a table of contents instead.
+ */
+export function stripTocMarkers(markdown: string): { markdown: string; hadToc: boolean } {
+  let fence: string | null = null;
+  let hadToc = false;
+  const lines = markdown.split("\n").filter((line) => {
+    const open = /^ {0,3}(`{3,}|~{3,})/.exec(line);
+    if (open) {
+      if (!fence) fence = open[1];
+      else if (open[1][0] === fence[0] && open[1].length >= fence.length && /^ {0,3}[`~]+\s*$/.test(line)) fence = null;
+      return true;
+    }
+    if (fence || !/^\s*\[\[?toc\]\]?\s*$/i.test(line)) return true;
+    hadToc = true;
+    return false;
+  });
+  return { markdown: lines.join("\n"), hadToc };
+}
+
 export async function exportPandoc(context: ExportContext, writer: string, outputPath: string): Promise<void> {
   const version = await platform().pandocVersion();
   if (version === null) throw new Error("Pandoc is not installed. Install Pandoc to export to this format.");
+  const { markdown, hadToc } = stripTocMarkers(context.markdown);
   await platform().pandocConvert({
-    input: context.markdown,
+    input: markdown,
     from: pandocReader(version),
     to: writer,
     output: outputPath,
     resourcePath: context.baseDir,
     standalone: true,
+    extraArgs: hadToc ? ["--toc"] : [],
   });
 }
