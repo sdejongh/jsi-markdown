@@ -97,6 +97,8 @@ export interface Settings {
     recentFolders: string[];
     restoreSession: boolean;
     session: { paths: string[]; active: string | null };
+    /** True once the welcome guide has been opened on first launch. */
+    welcomeShown: boolean;
   };
 }
 
@@ -161,6 +163,7 @@ export const defaultSettings: Settings = {
     recentFolders: [],
     restoreSession: true,
     session: { paths: [], active: null },
+    welcomeShown: false,
   },
 };
 

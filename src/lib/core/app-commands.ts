@@ -2,6 +2,7 @@
  * Commands owned by the core: files, tabs, layout, application.
  * Other modules register their own commands (`editor`, `export`, ...).
  */
+import { getLocale, t } from "../i18n/index.svelte";
 import { platform } from "../platform";
 import { registerCommands, type Command } from "./commands.svelte";
 import { documents } from "./documents.svelte";
@@ -13,6 +14,15 @@ import { workspace } from "./workspace.svelte";
 const VIEW_MODES: ViewMode[] = ["source", "split", "live", "preview"];
 const ZOOM_MIN = 0.7;
 const ZOOM_MAX = 1.8;
+
+/** Open the bundled welcome guide (in the UI language) as an untitled document. */
+export async function openWelcomeGuide(): Promise<void> {
+  const module =
+    getLocale() === "fr"
+      ? await import("../../assets/welcome.fr.md?raw")
+      : await import("../../assets/welcome.en.md?raw");
+  documents.create(module.default, t("core.welcomeDocName"));
+}
 
 function setZoom(value: number): void {
   settings.value.appearance.zoom = Math.round(Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, value)) * 100) / 100;
@@ -136,6 +146,7 @@ export function registerCoreCommands(): () => void {
     { id: "app.quickOpen", title: "core.cmd.app.quickOpen", category: "app", run: () => uiState.openModal("quickOpen") },
     { id: "app.settings", title: "core.cmd.app.settings", category: "app", run: () => uiState.openModal("settings") },
     { id: "app.keybindings", title: "core.cmd.app.keybindings", category: "app", run: () => uiState.openModal("settings", "keybindings") },
+    { id: "app.welcomeGuide", title: "core.cmd.app.welcomeGuide", category: "app", run: () => openWelcomeGuide() },
     { id: "app.about", title: "core.cmd.app.about", category: "app", run: () => uiState.openModal("about") },
     { id: "app.quit", title: "core.cmd.app.quit", category: "app", run: () => quitApp() },
     {

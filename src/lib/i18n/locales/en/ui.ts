@@ -84,6 +84,7 @@ export default {
   "welcome.newFile": "New file",
   "welcome.openFile": "Open file…",
   "welcome.openFolder": "Open folder…",
+  "welcome.guide": "Welcome guide",
   "welcome.recentFiles": "Recent files",
   "welcome.recentFolders": "Recent folders",
   "welcome.forget": "Remove {name} from the recent list",

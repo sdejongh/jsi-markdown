@@ -83,6 +83,7 @@ export default {
   "welcome.start": "Démarrer",
   "welcome.newFile": "Nouveau fichier",
   "welcome.openFile": "Ouvrir un fichier…",
+  "welcome.guide": "Guide de bienvenue",
   "welcome.openFolder": "Ouvrir un dossier…",
   "welcome.recentFiles": "Fichiers récents",
   "welcome.recentFolders": "Dossiers récents",

@@ -7,6 +7,7 @@ import { uiState } from "../core/ui-state.svelte";
 import { t } from "../i18n/index.svelte";
 import { platform } from "../platform";
 import {
+  BookOpen,
   Bot,
   Command,
   Copy,
@@ -67,6 +68,7 @@ export function overflowMenu(): MenuEntry[] {
     commandItem("app.mcp.toggle", { icon: Bot, label: t("ui.menu.mcp"), checked: settings.value.mcp.enabled }),
     commandItem("app.keybindings", { icon: Keyboard }),
     commandItem("app.settings", { icon: Settings }),
+    commandItem("app.welcomeGuide", { icon: BookOpen }),
     commandItem("app.about"),
     separator,
     commandItem("app.quit"),

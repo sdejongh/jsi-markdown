@@ -4,7 +4,7 @@
   import { settings } from "../core/settings.svelte";
   import { workspace } from "../core/workspace.svelte";
   import { t } from "../i18n/index.svelte";
-  import { FilePlus, FileText, Folder, FolderOpen, X } from "./icons";
+  import { BookOpen, FilePlus, FileText, Folder, FolderOpen, X } from "./icons";
   import Kbd from "./kit/Kbd.svelte";
   import { runCommand, shortcutFor } from "./shortcuts";
 
@@ -18,6 +18,7 @@
     { id: "file.new", icon: FilePlus, label: t("ui.welcome.newFile") },
     { id: "file.open", icon: FileText, label: t("ui.welcome.openFile") },
     { id: "file.openFolder", icon: FolderOpen, label: t("ui.welcome.openFolder") },
+    { id: "app.welcomeGuide", icon: BookOpen, label: t("ui.welcome.guide") },
   ]);
 
   const hints = $derived(

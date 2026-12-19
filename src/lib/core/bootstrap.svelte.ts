@@ -9,7 +9,7 @@ import { setLocale } from "../i18n/index.svelte";
 import { initKeymaps } from "../keymaps";
 import { initMcp } from "../mcp";
 import { initPlatform, platform } from "../platform";
-import { quitApp, registerCoreCommands } from "./app-commands";
+import { openWelcomeGuide, quitApp, registerCoreCommands } from "./app-commands";
 import { documents } from "./documents.svelte";
 import { isMarkdownPath } from "./paths";
 import { settings } from "./settings.svelte";
@@ -118,6 +118,12 @@ export async function bootstrap(): Promise<void> {
   });
   await host.onOpenPaths((paths) => void openPaths(paths));
   await restoreSession(info?.initialPaths ?? []);
+
+  // First launch of the desktop app: open the welcome guide once.
+  if (host.kind === "tauri" && !settings.value.workspace.welcomeShown) {
+    settings.value.workspace.welcomeShown = true;
+    if (documents.list.length === 0) await openWelcomeGuide().catch((error) => console.warn("[bootstrap] welcome guide", error));
+  }
 
   // Browser preview: show the in-memory demo content so there is something to look at.
   if (host.kind === "browser" && documents.list.length === 0) {

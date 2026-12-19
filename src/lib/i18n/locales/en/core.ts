@@ -1,6 +1,7 @@
 export default {
   "app.name": "JSI Markdown",
   "untitled": "Untitled",
+  "welcomeDocName": "Welcome",
 
   "cmd.file.new": "New File",
   "cmd.file.open": "Open File…",
@@ -37,6 +38,7 @@ export default {
   "cmd.app.quickOpen": "Go to File…",
   "cmd.app.settings": "Open Settings",
   "cmd.app.keybindings": "Open Keyboard Shortcuts",
+  "cmd.app.welcomeGuide": "Open the Welcome Guide",
   "cmd.app.about": "About JSI Markdown",
   "cmd.app.quit": "Quit",
   "cmd.app.mcp.toggle": "MCP Server: Enable/Disable",
