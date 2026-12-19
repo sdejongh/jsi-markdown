@@ -29,6 +29,7 @@ import { EditorSelection, type EditorState, type TransactionSpec } from "@codemi
 import type { Command as CmCommand, EditorView } from "@codemirror/view";
 import { registerCommands, type Command, type CommandCategory } from "../core/commands.svelte";
 import { promptText } from "../core/dialogs";
+import { documents } from "../core/documents.svelte";
 import { settings } from "../core/settings.svelte";
 import { t } from "../i18n/index.svelte";
 import { EDIT_COMMANDS, FORMAT_COMMANDS, INSERT_COMMANDS, type EditorCommandId } from "./command-ids";
@@ -182,6 +183,8 @@ export function buildEditorCommands(): Command[] {
       id === "edit.toggleWordWrap"
         ? undefined
         : () => {
+            // Reading the reactive active id lets UI that renders `enabled` update on tab changes.
+            if (!documents.activeId) return false;
             const view = editor.activeView();
             return !!view && (READ_ONLY_OK.test(id) || !view.state.readOnly);
           };

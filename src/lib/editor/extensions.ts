@@ -3,7 +3,7 @@
  * settings-driven part so it can be reconfigured without recreating states.
  */
 import { closeBrackets, closeBracketsKeymap } from "@codemirror/autocomplete";
-import { history, indentLess, indentMore, insertTab, standardKeymap } from "@codemirror/commands";
+import { history, indentLess, indentMore, standardKeymap } from "@codemirror/commands";
 import { markdown, markdownKeymap, markdownLanguage } from "@codemirror/lang-markdown";
 import {
   bracketMatching,
@@ -17,6 +17,7 @@ import { languages } from "@codemirror/language-data";
 import { highlightSelectionMatches, search } from "@codemirror/search";
 import {
   Compartment,
+  countColumn,
   EditorSelection,
   EditorState,
   Prec,
@@ -37,6 +38,7 @@ import {
   lineNumbers,
   rectangularSelection,
   ViewPlugin,
+  type Command,
   type DecorationSet,
   type ViewUpdate,
 } from "@codemirror/view";
@@ -212,7 +214,7 @@ const markdownStyleExtension: MarkdownConfig = {
 
 // --- Typing helpers -----------------------------------------------------------
 
-const WRAP_PAIRS: Record<string, string> = { "*": "*", _: "_", "~": "~", "`": "`", '"': '"', "'": "'", "=": "=", $: "$" };
+const WRAP_PAIRS: Record<string, string> = { "*": "*", _: "_", "~": "~", "`": "`", $: "$" };
 
 /** Typing a markup character with a non-empty selection wraps the selection instead of replacing it. */
 const wrapSelectionOnType = EditorView.inputHandler.of((view, _from, _to, text) => {
@@ -232,6 +234,29 @@ const wrapSelectionOnType = EditorView.inputHandler.of((view, _from, _to, text) 
   return true;
 });
 
+/** Insert indentation up to the next tab stop (spaces or a tab, following `indentUnit`). */
+const insertIndentation: Command = (view) => {
+  const { state } = view;
+  if (state.readOnly) return false;
+  const unit = state.facet(indentUnit);
+  view.dispatch(
+    state.changeByRange((range) => {
+      let insert = "\t";
+      if (unit !== "\t") {
+        const line = state.doc.lineAt(range.from);
+        const column = countColumn(line.text.slice(0, range.from - line.from), state.tabSize);
+        insert = " ".repeat(state.tabSize - (column % state.tabSize));
+      }
+      return {
+        changes: { from: range.from, to: range.to, insert },
+        range: EditorSelection.cursor(range.from + insert.length),
+      };
+    }),
+    { scrollIntoView: true, userEvent: "input" },
+  );
+  return true;
+};
+
 const LIST_LINE = /^\s*(?:[-*+]|\d{1,9}[.)])(?:\s|$)/;
 
 /** Tab: indent list items and multi-line selections, otherwise insert indentation. */
@@ -245,7 +270,7 @@ const tabKeymap = keymap.of([
       );
       const inList = state.selection.ranges.every((r) => LIST_LINE.test(state.doc.lineAt(r.head).text));
       if (multiLine || inList) return indentMore(view);
-      return insertTab(view);
+      return insertIndentation(view);
     },
     shift: indentLess,
   },
@@ -296,7 +321,8 @@ export function createSlots(hooks: EditorHooks) {
           ? [
               closeBrackets(),
               EditorState.languageData.of(() => [{ closeBrackets: { brackets: ["(", "[", "{"] } }]),
-              keymap.of(closeBracketsKeymap),
+              // Above the standard Backspace so deleting "(" also deletes its ")".
+              Prec.high(keymap.of(closeBracketsKeymap)),
               wrapSelectionOnType,
             ]
           : [],

@@ -7,7 +7,7 @@
  * exists) survives the view being unmounted, and so commands registered before
  * the view exists can look it up lazily.
  */
-import { EditorSelection, EditorState, type Extension, type StateEffect, type Text, type TransactionSpec } from "@codemirror/state";
+import { EditorSelection, EditorState, type Extension, type Text, type TransactionSpec } from "@codemirror/state";
 import { EditorView, type ViewUpdate } from "@codemirror/view";
 import { documents } from "../core/documents.svelte";
 import { registerEditorBridge, type EditorBridge } from "../core/editor-bridge";
@@ -67,7 +67,8 @@ export class EditorController {
   activeId: string | null = null;
   config: EditorConfig = defaultEditorConfig;
 
-  #scroll = new Map<string, StateEffect<unknown>>();
+  /** Saved scroll position per document: first visible position and the pixel offset into its line. */
+  #scroll = new Map<string, { pos: number; offset: number }>();
   #textCache = new WeakMap<Text, string>();
   #emptyState: EditorState | null = null;
   #suppressScrollUntil = 0;
@@ -155,7 +156,7 @@ export class EditorController {
     if (!view) return;
     if (this.activeId && this.states.has(this.activeId)) {
       this.states.set(this.activeId, view.state);
-      this.#scroll.set(this.activeId, view.scrollSnapshot());
+      this.#scroll.set(this.activeId, this.#scrollAnchor(view));
     }
     this.#detachScroll?.();
     this.#detachScroll = null;
@@ -183,7 +184,7 @@ export class EditorController {
     if (previous === id && (id === null || view.state === this.states.get(id))) return;
     if (previous && this.states.has(previous)) {
       this.states.set(previous, view.state);
-      this.#scroll.set(previous, view.scrollSnapshot());
+      this.#scroll.set(previous, this.#scrollAnchor(view));
     }
     this.activeId = id;
     const state = id ? this.ensureState(id) : null;
@@ -198,8 +199,13 @@ export class EditorController {
     this.states.set(id, next);
     this.#suppressScroll();
     view.setState(next);
-    const snapshot = this.#scroll.get(id);
-    if (snapshot) view.dispatch({ effects: snapshot });
+    const anchor = this.#scroll.get(id);
+    if (anchor && anchor.pos <= next.doc.length) {
+      // Measured during the next frame with real line heights (a CodeMirror scroll
+      // snapshot is applied against estimated heights after setState and drifts).
+      view.dispatch({ effects: EditorView.scrollIntoView(anchor.pos, { y: "start", yMargin: -anchor.offset }) });
+      this.#correctScroll(view, id, anchor);
+    }
     else if (next.selection.main.head > 0) view.dispatch({ effects: EditorView.scrollIntoView(next.selection.main.head, { y: "center" }) });
     uiState.cursor = cursorInfo(next);
   }
@@ -255,6 +261,39 @@ export class EditorController {
       if (!view || !this.activeId) return;
       emit("editor:scroll", { docId: this.activeId, line: this.topLine(view) });
     });
+  }
+
+  /**
+   * Line heights above the viewport are re-estimated after `setState`, and
+   * CodeMirror's own scroll anchoring can shift the restored position slightly
+   * once lines are measured: once things settle, put the anchor back exactly.
+   */
+  #correctScroll(view: EditorView, id: string, anchor: { pos: number; offset: number }): void {
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() => {
+        if (this.view !== view || this.activeId !== id || anchor.pos > view.state.doc.length) return;
+        const rect = view.coordsAtPos(anchor.pos, 1);
+        if (!rect) return;
+        const delta = rect.top - (view.scrollDOM.getBoundingClientRect().top - anchor.offset);
+        if (Math.abs(delta) < 1) return;
+        this.#suppressScroll();
+        view.scrollDOM.scrollTop += delta;
+      }),
+    );
+  }
+
+  /**
+   * First visible line and how far (px) its text top is above the viewport top.
+   * Measured against the text rectangle because that is what `scrollIntoView`
+   * aligns when restoring.
+   */
+  #scrollAnchor(view: EditorView): { pos: number; offset: number } {
+    const scrollerTop = view.scrollDOM.getBoundingClientRect().top;
+    const height = scrollerTop - view.documentTop;
+    if (height <= 0) return { pos: 0, offset: height };
+    const block = view.lineBlockAtHeight(height);
+    const rect = view.coordsAtPos(block.from, 1);
+    return { pos: block.from, offset: rect ? scrollerTop - rect.top : height - block.top };
   }
 
   /** Fractional 0-based source line at the top of the viewport. */

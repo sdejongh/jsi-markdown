@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { EditorState } from "@codemirror/state";
+import { EditorView, runScopeHandlers } from "@codemirror/view";
 import { highlightTree } from "@lezer/highlight";
 import { syntaxTree, ensureSyntaxTree } from "@codemirror/language";
 import { getCommand, isCommandEnabled } from "../core/commands.svelte";
@@ -65,5 +66,46 @@ describe("source highlighting", () => {
     expect(listClass).toBeDefined();
     expect(headerMarkClass).toBeDefined();
     expect(listClass).not.toBe(headerMarkClass);
+  });
+});
+
+describe("editing keys", () => {
+  function viewWith(doc: string, cursor: number) {
+    const parent = document.createElement("div");
+    document.body.append(parent);
+    const view = new EditorView({
+      parent,
+      state: EditorState.create({
+        doc,
+        selection: { anchor: cursor },
+        extensions: buildExtensions(editor.slots, defaultEditorConfig, { live: {}, extra: [] }),
+      }),
+    });
+    const press = (key: string, shiftKey = false) =>
+      runScopeHandlers(view, new KeyboardEvent("keydown", { key, shiftKey, bubbles: true }), "editor");
+    return { view, press, done: () => (view.destroy(), parent.remove()) };
+  }
+
+  it("indents with spaces to the next tab stop outside lists", () => {
+    const { view, press, done } = viewWith("abc", 1);
+    expect(press("Tab")).toBe(true);
+    expect(view.state.doc.toString()).toBe("a bc");
+    done();
+  });
+
+  it("indents list items as a whole", () => {
+    const { view, press, done } = viewWith("- item", 3);
+    expect(press("Tab")).toBe(true);
+    expect(view.state.doc.toString()).toBe("  - item");
+    expect(press("Tab", true)).toBe(true);
+    expect(view.state.doc.toString()).toBe("- item");
+    done();
+  });
+
+  it("deletes an empty bracket pair with Backspace", () => {
+    const { view, press, done } = viewWith("a()", 2);
+    expect(press("Backspace")).toBe(true);
+    expect(view.state.doc.toString()).toBe("a");
+    done();
   });
 });
