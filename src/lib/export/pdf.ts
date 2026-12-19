@@ -10,15 +10,19 @@ import { themeBackground } from "../themes";
 import type { ExportContext } from "./types";
 
 /**
- * Print-specific CSS. Isolated here so the rules agreed with the native
- * backend are trivial to adjust. The native side owns the page size, orientation
- * and margins: no `@page` size or margin is set here.
+ * Print-specific CSS, following the contract documented in `src-tauri/src/pdf/mod.rs`:
+ * the native side owns the page size, orientation, margins and `print-color-adjust`,
+ * so there is no `@page` rule and no colour-adjust rule here. Content wider than the
+ * printable width would be clipped, hence the width constraints.
  */
 export function printCss(context: ExportContext): string {
   const background = themeBackground(context.themeId, context.scheme);
   return [
-    `html,body{-webkit-print-color-adjust:exact;print-color-adjust:exact;background:${background}}`,
-    `.markdown-body{-webkit-print-color-adjust:exact;print-color-adjust:exact}`,
+    `html,body{margin:0;padding:0;background:${background}}`,
+    `.markdown-body{max-width:none;margin:0;padding:0}`,
+    `.markdown-body :is(img,svg,video){max-width:100%;height:auto}`,
+    `.markdown-body :is(td,th,a,code){overflow-wrap:anywhere}`,
+    `.markdown-body .katex-display{overflow:visible;break-inside:avoid}`,
   ].join("\n");
 }
 

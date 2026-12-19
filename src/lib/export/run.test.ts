@@ -86,7 +86,7 @@ describe("exportMarkdown routing", () => {
     const { html, path, options } = platform.printed[0];
     expect(path).toBe("/out/a.pdf");
     expect(options).toMatchObject({ pageSize: "Letter", landscape: true, marginTop: settings.value.export.pdf.marginTop });
-    expect(html).toContain("print-color-adjust:exact");
+    expect(html).toContain(".markdown-body{max-width:none;margin:0;padding:0}");
     expect(html).toContain("background:#282a36");
     expect(html).not.toMatch(/@page\s*\{[^}]*(size|margin)/);
     expect(html).not.toMatch(/<script/i);
