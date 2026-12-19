@@ -33,6 +33,8 @@ const SCOPES: Record<string, CommandScope> = {
   "format.link": "editor",
   "format.heading1": "editor",
   "edit.toggleComment": "editor",
+  "edit.indent": "editor",
+  "edit.unfold": "editor",
   "custom.prefix": "global",
 };
 
@@ -146,6 +148,21 @@ describe("KeyResolver - single chords", () => {
     h.press("/", "Period", "ctrl+shift");
     h.press("-", "Digit6", "ctrl");
     expect(h.ran).toEqual(["format.heading1", "edit.toggleComment", "view.zoomOut"]);
+  });
+
+  it("reaches bracket shortcuts by key position on AZERTY", () => {
+    h.press("$", "BracketRight", "ctrl"); // AZERTY "$" sits on the US "]" key
+    h.press("£", "BracketRight", "ctrl+shift");
+    expect(h.ran).toEqual(["edit.indent", "edit.unfold"]);
+  });
+
+  it("an auto-repeated prefix key does not complete a sequence", () => {
+    h.press("k", "KeyK", "ctrl");
+    const repeat = new KeyboardEvent("keydown", { key: "k", code: "KeyK", ctrlKey: true, repeat: true, cancelable: true });
+    h.resolver.handleEvent(repeat);
+    expect(repeat.defaultPrevented).toBe(true);
+    expect(h.ran).toEqual([]);
+    expect(h.resolver.pending).toEqual(["ctrl+k"]);
   });
 
   it("never treats AltGr typing as a shortcut", () => {

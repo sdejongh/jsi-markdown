@@ -98,6 +98,24 @@ describe("preset tables", () => {
     }
   });
 
+  it("give every bound command at least one binding typeable on AZERTY", () => {
+    // Unreachable on AZERTY: Shift + a key whose US character needs Shift there
+    // (digits, and / . - , ; ' are shifted or on the digit row). [ ] \ ` are
+    // reached by key position, = and + on their own key.
+    const unreachable = (chord: string) => {
+      const { modifiers, key } = chordParts(chord)!;
+      return modifiers.includes("shift") && /^[0-9/.\-,;']$/.test(key);
+    };
+    const exceptions = new Set<string>([]);
+    for (const preset of PRESETS) {
+      for (const [id, keys] of presetDefaults(preset, "linux")) {
+        if (!keys.length || exceptions.has(`${preset}:${id}`)) continue;
+        const ok = keys.some((key) => !chordsOf(key).some(unreachable));
+        expect(ok, `${preset}: ${id} ${JSON.stringify(keys)}`).toBe(true);
+      }
+    }
+  });
+
   it("vim: the Ctrl chords Vim uses in the editor are known (yielded to Vim while it has focus)", () => {
     // Taken from the default keymap of @replit/codemirror-vim (<C-x> entries).
     expect(VIM_CTRL_KEYS).toEqual(expect.arrayContaining(["a", "b", "d", "e", "f", "o", "r", "u", "v", "w", "x", "y", "["]));

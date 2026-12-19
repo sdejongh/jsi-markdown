@@ -176,8 +176,22 @@ export class KeyResolver {
     const platform = this.#deps.platform();
     const identified = identifyEvent(event, platform);
     if (identified.kind !== "chord") return;
-    this.#handleChord(identified.chord, event, platform);
+    // An auto-repeated key never continues a sequence (holding Ctrl+K must not type Ctrl+K Ctrl+K).
+    if (event.repeat && this.#pending.length) {
+      consume(event);
+      return;
+    }
+    let chord = identified.chord;
+    if (identified.alternate && !this.#matches(chord) && this.#matches(identified.alternate)) chord = identified.alternate;
+    this.#handleChord(chord, event, platform);
   };
+
+  /** True when the chord, typed now, continues or completes a binding. */
+  #matches(chord: string): boolean {
+    const { exact, prefixes } = this.#deps.bindings();
+    const sequence = [...this.#pending, chord].join(" ");
+    return exact.has(sequence) || prefixes.has(sequence);
+  }
 
   #handleChord(chord: string, event: KeyboardEvent, platform: Platform): void {
     const ctx = this.#deps.context(event);

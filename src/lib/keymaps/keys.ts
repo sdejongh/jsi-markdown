@@ -234,6 +234,9 @@ export function chordParts(chord: string): { modifiers: string[]; key: string } 
 //      "$"; German "ö"; "+" becomes `plus`). Recording and matching use the
 //      same function, so such chords are always consistent on the user's layout.
 // 7. Dead/Unidentified keys fall back to `event.code`.
+// 8. For punctuation keys with a modifier, the US character of the physical
+//    key is offered as an alternate chord, tried by the resolver only when the
+//    main chord matches nothing (AZERTY Ctrl+"$" reaches `ctrl+]`).
 
 const MODIFIER_KEYS = new Set([
   "Shift",
@@ -322,7 +325,17 @@ export interface KeyEventLike {
 }
 
 export type EventChord =
-  | { kind: "chord"; chord: string }
+  | {
+      kind: "chord";
+      chord: string;
+      /**
+       * Physical-position variant for punctuation keys whose character differs
+       * from the US one (AZERTY "$" on the "]" key gives `ctrl+]`). The resolver
+       * uses it only when `chord` matches nothing, so keys such as Ctrl+] stay
+       * reachable on layouts where "]" needs AltGr.
+       */
+      alternate?: string;
+    }
   /** A modifier press, IME composition or an unidentifiable key. */
   | { kind: "none" }
   /** AltGr (or Windows Ctrl+Alt) producing a character: typing, never a shortcut. */
@@ -404,12 +417,18 @@ export function identifyEvent(event: KeyEventLike, platform: Platform = currentP
   }
   if (!name) return { kind: "none" };
 
-  const modifiers: string[] = [];
-  if (ctrl) modifiers.push("ctrl");
-  if (alt) modifiers.push("alt");
-  if (shift) modifiers.push("shift");
-  if (meta) modifiers.push("meta");
-  return { kind: "chord", chord: [...modifiers, name].join("+") };
+  const build = (key: string, withShift: boolean) => {
+    const modifiers: string[] = [];
+    if (ctrl) modifiers.push("ctrl");
+    if (alt) modifiers.push("alt");
+    if (withShift) modifiers.push("shift");
+    if (meta) modifiers.push("meta");
+    return [...modifiers, key].join("+");
+  };
+  const chord = build(name, shift);
+  const positional = CODE_PUNCTUATION[code];
+  const alternate = positional && (ctrl || alt || meta) ? build(positional, !!event.shiftKey) : undefined;
+  return alternate && alternate !== chord ? { kind: "chord", chord, alternate } : { kind: "chord", chord };
 }
 
 // --- Display -----------------------------------------------------------------------

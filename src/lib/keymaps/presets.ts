@@ -217,7 +217,7 @@ export const JETBRAINS: PresetTable = {
   "edit.joinLines": ["ctrl+shift+j"],
   "edit.fold": ["mod+-"],
   "edit.unfold": ["mod+=", "mod+plus"],
-  "edit.foldAll": ["mod+shift+-"],
+  "edit.foldAll": ["mod+shift+-", "mod+k mod+1"], // the second one for AZERTY
   "edit.unfoldAll": ["mod+shift+=", "mod+shift+plus"],
   "format.orderedList": ["mod+k mod+n"],
 };
@@ -297,7 +297,7 @@ export const EMACS: PresetTable = {
   // The C-x sequences the Emacs extension defines are owned by the resolver
   // (C-x is a resolver prefix), so they are bound here to registry commands.
   "edit.undo": ["ctrl+/", "ctrl+x u"],
-  "edit.redo": ["ctrl+shift+/"],
+  "edit.redo": ["ctrl+shift+/", "ctrl+?"], // C-? (ctrl+? is what AZERTY produces)
   "edit.selectAll": ["ctrl+x h"],
   "edit.find": ["ctrl+s"],
   "edit.replace": ["alt+shift+5", "alt+%"],
@@ -318,7 +318,7 @@ export const EMACS: PresetTable = {
   "edit.deleteLine": ["ctrl+shift+backspace"],
   "edit.insertLineBelow": [], // C-e RET
   "edit.insertLineAbove": [], // C-a C-o
-  "edit.joinLines": ["alt+shift+6"],
+  "edit.joinLines": ["alt+shift+6", "alt+["], // M-^ (AZERTY: the dead ^ key is reported as alt+[)
   "edit.indent": ["ctrl+x tab"],
   "edit.outdent": ["ctrl+x shift+tab"],
   "edit.toggleComment": ["alt+;"],
