@@ -7,8 +7,10 @@
   import { documents } from "../core/documents.svelte";
   import { on } from "../core/events";
   import { settings } from "../core/settings.svelte";
+  import { uiState } from "../core/ui-state.svelte";
   import { editor } from "./controller";
   import type { EditorConfig } from "./extensions";
+  import { buildLiveThemeCss, LIVE_THEME_CLASS } from "./live/theme-bridge";
   import { translatedPhrases } from "./phrases";
 
   let host: HTMLDivElement;
@@ -76,6 +78,33 @@
     untrack(() => editor.setConfig(next));
   });
 
+  // Live mode follows the render theme of the preview (see live/theme-bridge.ts).
+  let liveStyle: HTMLStyleElement | null = null;
+  onMount(() => () => liveStyle?.remove());
+
+  $effect(() => {
+    if (viewMode !== "live") return;
+    const theme = settings.value.preview.theme;
+    const custom = settings.value.preview.customCss;
+    let cancelled = false;
+    Promise.all([import("../markdown"), import("../themes")])
+      .then(async ([markdown, themes]) => {
+        const [base, themeCss] = await Promise.all([markdown.getBaseCss(), themes.loadThemeCss(theme)]);
+        if (cancelled) return;
+        if (!liveStyle) {
+          liveStyle = document.createElement("style");
+          document.head.append(liveStyle);
+        }
+        // textContent: user CSS can never break out of the element.
+        liveStyle.textContent = buildLiveThemeCss(base, themeCss, custom);
+        editor.view?.requestMeasure();
+      })
+      .catch((error) => console.error("[editor] cannot load the live theme", error));
+    return () => {
+      cancelled = true;
+    };
+  });
+
   // The view may have been hidden (preview mode): measure again when it comes back.
   $effect(() => {
     if (viewMode === "preview" || !mounted) return;
@@ -83,7 +112,13 @@
   });
 </script>
 
-<div class="editor" class:empty={!hasDocument} bind:this={host} data-view-mode={viewMode}></div>
+<div
+  class={["editor", viewMode === "live" && LIVE_THEME_CLASS]}
+  class:empty={!hasDocument}
+  bind:this={host}
+  data-view-mode={viewMode}
+  data-scheme={uiState.resolvedTheme}
+></div>
 
 <style>
   .editor {
