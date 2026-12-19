@@ -39,7 +39,7 @@
     "active": true,
     "targets": ["appimage", "deb", "rpm", "nsis", "app", "dmg"],
     "publisher": "JSI",
-    "copyright": "Copyright (c) JSI",
+    "copyright": "Copyright (c) 2026 Steve De Jongh",
     "category": "Productivity",
     "shortDescription": "A fast, lightweight Markdown editor",
     "longDescription": "JSI Markdown is a fast, lightweight, cross-platform Markdown editor with source, live and rendered editing modes, themed exports and a built-in MCP server.",

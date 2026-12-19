@@ -2,6 +2,7 @@
 name = "jsi-markdown"
 version = "1.0.0"
 description = "A fast, lightweight cross-platform Markdown editor"
+license = "MIT"
 edition = "2021"
 rust-version = "1.85"
 

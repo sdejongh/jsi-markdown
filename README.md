@@ -99,4 +99,4 @@ Project conventions (commands as the single dispatch point, i18n rules, security
 
 ## License
 
-No license has been chosen yet.
+JSI Markdown is released under the [MIT License](LICENSE).
