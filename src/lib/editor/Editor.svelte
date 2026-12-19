@@ -1,16 +1,101 @@
-<!-- Placeholder: replaced by the CodeMirror based editor. -->
+<!--
+  The editor surface: mounts the single CodeMirror view owned by the editor
+  controller and feeds it the active document, the settings and the locale.
+-->
 <script lang="ts">
+  import { onMount, untrack } from "svelte";
   import { documents } from "../core/documents.svelte";
+  import { on } from "../core/events";
+  import { settings } from "../core/settings.svelte";
+  import { editor } from "./controller";
+  import type { EditorConfig } from "./extensions";
+  import { translatedPhrases } from "./phrases";
+
+  let host: HTMLDivElement;
+  let mounted = $state(false);
+
+  const config = $derived.by<EditorConfig>(() => {
+    const e = settings.value.editor;
+    return {
+      fontFamily: e.fontFamily,
+      fontSize: e.fontSize,
+      lineHeight: e.lineHeight,
+      tabSize: e.tabSize,
+      insertSpaces: e.insertSpaces,
+      wordWrap: e.wordWrap,
+      lineNumbers: e.lineNumbers,
+      highlightActiveLine: e.highlightActiveLine,
+      autoCloseBrackets: e.autoCloseBrackets,
+      spellcheck: e.spellcheck,
+      maxLineWidth: e.maxLineWidth,
+      viewMode: settings.value.layout.viewMode,
+      math: settings.value.markdown.math,
+      mermaid: settings.value.markdown.mermaid,
+      phrases: translatedPhrases(),
+    };
+  });
+
+  const viewMode = $derived(settings.value.layout.viewMode);
+  const hasDocument = $derived(documents.activeId !== null);
+
+  onMount(() => {
+    editor.config = untrack(() => config);
+    editor.activate(untrack(() => documents.activeId));
+    editor.attach(host);
+    mounted = true;
+
+    // Re-measure whenever the editor is shown again or resized (split ratio, sidebar...).
+    const observer = new ResizeObserver(() => editor.view?.requestMeasure());
+    observer.observe(host);
+
+    const offPreviewScroll = on("preview:scroll", ({ docId, line }) => {
+      if (!settings.value.preview.scrollSync || settings.value.layout.viewMode !== "split") return;
+      if (docId !== editor.activeId) return;
+      editor.scrollToLine(line);
+    });
+
+    return () => {
+      offPreviewScroll();
+      observer.disconnect();
+      mounted = false;
+      editor.detach();
+    };
+  });
+
+  // Swap the document shown in the view.
+  $effect(() => {
+    const id = documents.activeId;
+    if (!mounted) return;
+    untrack(() => editor.activate(id));
+  });
+
+  // Settings, view mode and locale.
+  $effect(() => {
+    const next = config;
+    if (!mounted) return;
+    untrack(() => editor.setConfig(next));
+  });
+
+  // The view may have been hidden (preview mode): measure again when it comes back.
+  $effect(() => {
+    if (viewMode === "preview" || !mounted) return;
+    untrack(() => editor.view?.requestMeasure());
+  });
 </script>
 
-<div class="editor-placeholder">{documents.active ? documents.getText(documents.active.id) : ""}</div>
+<div class="editor" class:empty={!hasDocument} bind:this={host} data-view-mode={viewMode}></div>
 
 <style>
-  .editor-placeholder {
-    white-space: pre-wrap;
-    font-family: monospace;
-    padding: 1rem;
-    overflow: auto;
+  .editor {
+    position: relative;
     height: 100%;
+    min-height: 0;
+    min-width: 0;
+    overflow: hidden;
+    background: var(--editor-bg);
+  }
+
+  .editor.empty :global(.cm-editor) {
+    visibility: hidden;
   }
 </style>

@@ -10,12 +10,5 @@
  * - `registerEditorCommands()` registers the `edit.*`, `format.*`, `insert.*`
  *   and `editor.*` commands in the command registry.
  */
-import type { Command } from "../core/commands.svelte";
-import { registerCommands } from "../core/commands.svelte";
-
 export { default as Editor } from "./Editor.svelte";
-
-export function registerEditorCommands(): () => void {
-  const commands: Command[] = [];
-  return registerCommands(commands);
-}
+export { registerEditorCommands } from "./commands";
