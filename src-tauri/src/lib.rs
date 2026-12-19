@@ -4,6 +4,8 @@
 //! `src/lib/platform/tauri.ts` on the frontend side.
 
 mod app;
+#[cfg(target_os = "linux")]
+mod color_scheme;
 mod fs;
 mod mcp;
 mod pandoc;
@@ -52,6 +54,8 @@ pub fn run() {
                 pdf::start_smoke_test(app.handle());
                 return Ok(());
             }
+            #[cfg(target_os = "linux")]
+            color_scheme::follow_desktop();
             app::prepare_main_window(app);
             Ok(())
         })
