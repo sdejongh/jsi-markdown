@@ -13,7 +13,7 @@ crate-type = ["staticlib", "cdylib", "rlib"]
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
-tauri = { version = "2", features = [] }
+tauri = { version = "2", features = ["protocol-asset"] }
 tauri-plugin-dialog = "2"
 tauri-plugin-opener = "2"
 tauri-plugin-single-instance = "2"
@@ -22,6 +22,13 @@ serde_json = "1"
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "sync", "time", "process", "io-util", "io-std", "net", "fs"] }
 
 # --- backend core (fs, settings, search, pandoc): add dependencies below this line ---
+notify = "9"
+ignore = "0.4"
+regex = "1"
+trash = "5"
+percent-encoding = "2"
+tempfile = "3"
+tauri-plugin-window-state = "2"
 
 # --- mcp: add dependencies below this line ---
 
