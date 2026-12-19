@@ -8,6 +8,11 @@
  */
 import type { Extension } from "@codemirror/state";
 import type { MarkdownExtension } from "@lezer/markdown";
+import { parserExtensions } from "./parser";
+import { liveOptions, resolveOptions, revealField } from "./state";
+import { blockField, enterBlocksOnVerticalMotion } from "./blocks";
+import { viewExtensions } from "./plugin";
+import { livePreviewTheme } from "./theme";
 
 export interface LivePreviewOptions {
   /** Resolve an image `src` found in the document to a displayable URL. */
@@ -26,8 +31,10 @@ export interface LivePreviewOptions {
  * callouts...). The editor passes them to `markdown({ extensions })` in every
  * mode so the syntax tree is the same for source highlighting and live preview.
  */
-export const markdownParserExtensions: MarkdownExtension = [];
+export const markdownParserExtensions: MarkdownExtension = parserExtensions;
 
-export function livePreview(_options: LivePreviewOptions = {}): Extension {
-  return [];
+export function livePreview(options: LivePreviewOptions = {}): Extension {
+  return [liveOptions.of(resolveOptions(options)), revealField, blockField, enterBlocksOnVerticalMotion, viewExtensions, livePreviewTheme];
 }
+
+export { toggleCheckboxAt } from "./widgets";

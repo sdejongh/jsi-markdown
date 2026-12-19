@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Live preview harness</title>
+    <style>
+      body { overflow: hidden; }
+      #app { display: flex; flex-direction: column; height: 100vh; }
+      .bar { display: flex; gap: 0.5rem; align-items: center; padding: 0.5rem 0.75rem; border-bottom: 1px solid var(--color-border); background: var(--color-bg-subtle); font-size: var(--font-size-sm); }
+      .bar button, .bar label { font: inherit; color: var(--color-text); }
+      .bar button { background: var(--color-bg); border: 1px solid var(--color-border-strong); border-radius: var(--radius-sm); padding: 0.25rem 0.6rem; cursor: pointer; }
+      .bar .status { margin-left: auto; color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
+      #editor { flex: 1; min-height: 0; }
+      #editor .cm-editor { height: 100%; }
+      #editor .cm-scroller { padding: 1.5rem 0; }
+      #editor .cm-content { max-width: 46rem; margin: 0 auto; font-size: 1rem; }
+    </style>
+  </head>
+  <body>
+    <div id="app">
+      <div class="bar">
+        <button id="theme">Toggle theme</button>
+        <button id="big">Load 10k lines</button>
+        <button id="sample">Load sample</button>
+        <label><input type="checkbox" id="wrap" checked /> Wrap</label>
+        <label><input type="checkbox" id="live" checked /> Live preview</label>
+        <label><input type="checkbox" id="ro" /> Read-only</label>
+        <select id="keys"><option value="">Default keys</option><option value="vim">Vim</option><option value="emacs">Emacs</option></select>
+        <span class="status" id="status"></span>
+      </div>
+      <div id="editor"></div>
+    </div>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>
