@@ -89,7 +89,7 @@ If a file named `portable` or `jsi-markdown.portable` sits next to the executabl
 
 ## Project status
 
-Version 1.1.0 is built by CI for Linux, Windows and macOS, but has been run and tested on Linux only. Binaries are unsigned, so your operating system may warn when you start them.
+Version 1.1.1 is built by CI for Linux, Windows and macOS, but has been run and tested on Linux only. Binaries are unsigned, so your operating system may warn when you start them.
 
 ## Development
 
