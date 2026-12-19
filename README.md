@@ -31,9 +31,31 @@ JSI Markdown is a desktop Markdown editor for Linux, Windows and macOS. It is bu
 - An embedded MCP server (disabled by default) lets an AI agent drive the running app. See [docs/MCP.md](docs/MCP.md).
 - Portable mode keeps settings next to the executable.
 
-## Install and run from source
+## Install
 
-There are no published releases yet. Build the app from source: prerequisites, platform notes and release bundles are in [docs/BUILDING.md](docs/BUILDING.md).
+Installers and portable builds for Linux, Windows and macOS are attached to each [release](https://github.com/sdejongh/jsi-markdown/releases).
+
+On Linux (x86_64), signed package repositories keep the app up to date with the rest of the system.
+
+Debian, Ubuntu and derivatives:
+
+```bash
+curl -fsSL https://sdejongh.github.io/jsi-markdown/jsi-markdown.gpg | sudo tee /usr/share/keyrings/jsi-markdown.gpg >/dev/null
+curl -fsSL https://sdejongh.github.io/jsi-markdown/jsi-markdown.sources | sudo tee /etc/apt/sources.list.d/jsi-markdown.sources >/dev/null
+sudo apt update
+sudo apt install jsi-markdown
+```
+
+Fedora, RHEL and derivatives:
+
+```bash
+curl -fsSL https://sdejongh.github.io/jsi-markdown/jsi-markdown.repo | sudo tee /etc/yum.repos.d/jsi-markdown.repo >/dev/null
+sudo dnf install jsi-markdown
+```
+
+## Run from source
+
+Prerequisites, platform notes and release bundles are in [docs/BUILDING.md](docs/BUILDING.md).
 
 ```bash
 bun install
@@ -64,7 +86,7 @@ If a file named `portable` or `jsi-markdown.portable` sits next to the executabl
 
 ## Project status
 
-Version 1.0.0 has been built and tested on Linux only. Windows and macOS builds and the CI workflow are prepared but have not been run yet. Binaries are unsigned, so your operating system may warn when you start them.
+Version 1.0.0 is built by CI for Linux, Windows and macOS, but has been run and tested on Linux only. Binaries are unsigned, so your operating system may warn when you start them.
 
 ## Development
 

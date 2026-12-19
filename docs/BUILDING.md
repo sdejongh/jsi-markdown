@@ -85,8 +85,19 @@ The workflow is `.github/workflows/build.yml`.
 
 Only the default `GITHUB_TOKEN` is used. Code signing is not configured; the workflow has a comment showing where signing variables would go.
 
+### Package repositories (apt and dnf)
+
+`.github/workflows/package-repos.yml` publishes signed apt and dnf repositories on GitHub Pages.
+
+- **Triggers:** publishing a release, or a manual run (`workflow_dispatch`) on the default branch.
+- Each run rebuilds the whole site with `scripts/build-package-repos.sh` from the `.deb` and `.rpm` files of the five latest published releases, signs the apt index, the dnf metadata and the RPM packages, and deploys the result. Nothing is stored between runs.
+- **One-time setup:** a repository secret `PACKAGES_GPG_PRIVATE_KEY` holding an armored RSA 4096 private key without passphrase, and Settings > Pages > Source set to "GitHub Actions". The public key is exported from the secret on every run and published next to the repositories.
+- Replacing the key forces every user to fetch the new public key, so keep a backup of it.
+
+To try the script locally, see the usage comment at the top of the file: it needs `apt-utils`, `createrepo-c`, `rpm` and `gnupg`, and a signing key in the GnuPG keyring.
+
 ## Status and caveats
 
-> **Not yet verified:** the Windows and macOS builds and the CI workflow have **not been run yet**. The repository has no GitHub remote yet. The workflow is untested until the first run on GitHub.
+> **Not yet verified:** the Windows and macOS bundles are built by CI, but the app has **not been run** on either system yet.
 
 > **Unsigned binaries:** the artifacts are not code-signed. Expect macOS Gatekeeper warnings (the app is not notarized) and Windows SmartScreen warnings ("Windows protected your PC") on first launch. On macOS, right-click the app and choose Open, or allow it in System Settings > Privacy & Security.
