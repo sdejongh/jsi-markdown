@@ -323,11 +323,15 @@ export function createSlots(hooks: EditorHooks) {
 
 export type Slots = ReturnType<typeof createSlots>;
 
+let presetKeymap: Extension | null = null;
+
 /** The full extension set of a document state. */
 export function buildExtensions(slots: Slots, config: EditorConfig, hooks: EditorHooks): Extension {
+  // One instance shared by every document state; it reconfigures itself on settings changes.
+  presetKeymap ??= Prec.highest(editorKeymapExtension());
   return [
     // Preset key handling (Vim/Emacs, preset specific editing keys) wins over everything.
-    Prec.highest(editorKeymapExtension()),
+    presetKeymap,
     markdown({
       base: markdownLanguage,
       codeLanguages: languages,

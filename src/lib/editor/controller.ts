@@ -57,7 +57,7 @@ export function cursorInfo(state: EditorState): CursorInfo {
   return { line, column, offset: main.head, selectionLength, selections: state.selection.ranges.length };
 }
 
-const SCROLL_SUPPRESS_MS = 120;
+const SCROLL_SUPPRESS_MS = 60;
 
 export class EditorController {
   readonly states = new Map<string, EditorState>();
@@ -71,6 +71,7 @@ export class EditorController {
   #textCache = new WeakMap<Text, string>();
   #emptyState: EditorState | null = null;
   #suppressScrollUntil = 0;
+  #suppressToken = 0;
   #scrollFrame = 0;
   #detachScroll: (() => void) | null = null;
 
@@ -230,8 +231,19 @@ export class EditorController {
 
   // --- Scroll sync ----------------------------------------------------------------
 
+  /**
+   * Ignore the scroll events caused by a programmatic scroll: CodeMirror applies
+   * it during its next measure frame and the browser reports it afterwards, so
+   * wait two frames plus a short delay.
+   */
   #suppressScroll(): void {
-    this.#suppressScrollUntil = performance.now() + SCROLL_SUPPRESS_MS;
+    const token = ++this.#suppressToken;
+    this.#suppressScrollUntil = Infinity;
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() => {
+        if (token === this.#suppressToken) this.#suppressScrollUntil = performance.now() + SCROLL_SUPPRESS_MS;
+      }),
+    );
   }
 
   #onScroll(): void {
@@ -257,16 +269,15 @@ export class EditorController {
 
   scrollToLine(line: number): void {
     const view = this.activeView();
-    if (!view) return;
+    if (!view || !Number.isFinite(line)) return;
     const doc = view.state.doc;
     const clamped = Math.max(0, Math.min(line, doc.lines - 1));
     const index = Math.floor(clamped);
-    const block = view.lineBlockAt(doc.line(index + 1).from);
-    const target = block.top + (clamped - index) * block.height;
-    const scroller = view.scrollDOM;
-    const offset = view.documentTop - scroller.getBoundingClientRect().top + scroller.scrollTop;
+    const pos = doc.line(index + 1).from;
+    const block = view.lineBlockAt(pos);
+    // Scrolled during the next measure phase, with up-to-date line heights.
     this.#suppressScroll();
-    scroller.scrollTop = Math.max(0, target + offset);
+    view.dispatch({ effects: EditorView.scrollIntoView(pos, { y: "start", yMargin: -(clamped - index) * block.height }) });
   }
 
   revealAnchor(anchor: string): void {
