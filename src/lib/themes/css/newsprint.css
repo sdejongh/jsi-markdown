@@ -1,0 +1,125 @@
+/* Newsprint: warm paper, editorial typography. Light only. */
+.markdown-body {
+  --md-bg: #f3eee0;
+  --md-fg: #1b1a17;
+  --md-heading: #0f0e0c;
+  --md-muted: #5a554a;
+  --md-link: #9b1c1c;
+  --md-link-hover: #6a1010;
+  --md-link-visited: #5a2a5a;
+  --md-border: #cbc3ad;
+  --md-border-strong: #1b1a17;
+  --md-subtle: #ebe5d2;
+  --md-th-bg: #e7e0ca;
+  --md-zebra: #eee8d6;
+  --md-code-bg: #ebe5d2;
+  --md-code-border: #d3cbb4;
+  --md-inline-bg: #e6dfc9;
+  --md-quote-fg: #2d2b26;
+  --md-quote-border: #1b1a17;
+  --md-accent: #9b1c1c;
+  --md-selection: #e5c9a0;
+  --md-mark-bg: #f2d96b;
+  --md-font: Georgia, "Iowan Old Style", "Times New Roman", "Liberation Serif", "Noto Serif", serif;
+  --md-font-heading: "Didot", "Bodoni 72", "Bodoni MT", "Playfair Display", Georgia, "Times New Roman", "Liberation Serif", serif;
+  --md-leading: 1.6;
+  --md-radius: 0;
+  --md-heading-weight: 800;
+  --md-heading-leading: 1.1;
+  --md-h1: 2.9em;
+  --md-h2: 1.7em;
+  --md-h3: 1.3em;
+  --md-h4: 1.05em;
+  --md-h5: 0.9em;
+  --md-h6: 0.85em;
+  --md-h-top: 1.6em;
+  --md-h-bottom: 0.45em;
+  --md-measure: 46em;
+  --md-note: #1a4f8f;
+  --md-tip: #2a6b2a;
+  --md-important: #6a2a8a;
+  --md-warning: #85500a;
+  --md-caution: #9b1c1c;
+  --md-callout-tint: 7%;
+  --md-hl-comment: #5f594a;
+  --md-hl-keyword: #9b1c1c;
+  --md-hl-string: #235a2a;
+  --md-hl-number: #1a4f8f;
+  --md-hl-title: #6a2a8a;
+  --md-hl-type: #85500a;
+  --md-hl-attr: #0f5f5f;
+  --md-hl-variable: #7a3a10;
+  --md-hl-meta: #55503f;
+  --md-hl-tag: #9b1c1c;
+  --md-hl-regexp: #235a2a;
+  --md-hl-symbol: #1a4f8f;
+  --md-hl-add-fg: #1d4f1d;
+  --md-hl-add-bg: #dfeccf;
+  --md-hl-del-fg: #7f1414;
+  --md-hl-del-bg: #f1d6cf;
+}
+.markdown-body h1 {
+  letter-spacing: -0.015em;
+  border-bottom: 4px double var(--md-border-strong);
+  padding-bottom: 0.25em;
+  margin-bottom: 0.6em;
+}
+.markdown-body h2 {
+  border-top: 1px solid var(--md-border-strong);
+  padding-top: 0.35em;
+  text-transform: none;
+}
+.markdown-body :is(h3, h4, h5, h6) {
+  font-family: system-ui, "Helvetica Neue", Arial, sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+  font-weight: 700;
+}
+.markdown-body h3 { font-size: 0.95em; }
+.markdown-body h4 { font-size: 0.85em; }
+.markdown-body h5, .markdown-body h6 { font-size: 0.78em; }
+.markdown-body > h1 + p {
+  font-size: 1.15em;
+  font-style: italic;
+  color: var(--md-quote-fg);
+}
+.markdown-body > h1 + p::first-line { font-variant: small-caps; letter-spacing: 0.04em; }
+.markdown-body a { text-decoration-thickness: 1px; text-underline-offset: 0.2em; }
+.markdown-body blockquote {
+  margin-inline: 1.5em;
+  padding: 0.6em 0;
+  font-size: 1.2em;
+  font-style: italic;
+  line-height: 1.4;
+  border-left: 0;
+  border-top: 2px solid var(--md-border-strong);
+  border-bottom: 1px solid var(--md-border-strong);
+  text-align: center;
+}
+.markdown-body blockquote blockquote { margin-inline: 0.5em; font-size: 0.92em; border-top: 0; border-bottom: 0; }
+.markdown-body hr {
+  height: 4px;
+  border: 0;
+  border-top: 1px solid var(--md-border-strong);
+  border-bottom: 1px solid var(--md-border-strong);
+}
+.markdown-body table { font-size: 0.95em; border-top: 2px solid var(--md-border-strong); border-bottom: 2px solid var(--md-border-strong); }
+.markdown-body th, .markdown-body td { border: 0; border-bottom: 1px solid var(--md-border); }
+.markdown-body th {
+  font-family: system-ui, "Helvetica Neue", Arial, sans-serif;
+  font-size: 0.8em;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  border-bottom: 1px solid var(--md-border-strong);
+}
+.markdown-body .markdown-alert { border-left-width: 0.3em; border-radius: 0; }
+.markdown-body .markdown-alert .markdown-alert-title { text-transform: uppercase; letter-spacing: 0.08em; font-size: 0.85em; font-family: system-ui, "Helvetica Neue", Arial, sans-serif; }
+.markdown-body pre { box-shadow: 3px 3px 0 var(--md-border); }
+.markdown-body img { border-radius: 0; filter: grayscale(0.25) contrast(1.03); }
+.markdown-body nav.table-of-contents { border-width: 1px 0; border-radius: 0; background: none; }
+.markdown-body kbd { border-radius: 0; }
+.markdown-body mark { border-radius: 0; }
+@media print {
+  .markdown-body img { filter: none; }
+  .markdown-body pre { box-shadow: none; }
+}

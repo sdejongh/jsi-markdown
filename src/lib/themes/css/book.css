@@ -1,0 +1,172 @@
+/* Book: long-form reading, serif body, generous measure and leading. */
+.markdown-body {
+  --md-bg: #fbf7ee;
+  --md-fg: #2b2519;
+  --md-heading: #1f1a10;
+  --md-muted: #62594a;
+  --md-link: #8a3b12;
+  --md-link-hover: #5e2305;
+  --md-link-visited: #6b3a6f;
+  --md-border: #ddd3bd;
+  --md-border-strong: #8d8168;
+  --md-subtle: #f3ecdb;
+  --md-th-bg: #f3ecdb;
+  --md-zebra: #f7f1e3;
+  --md-code-bg: #f3ecdb;
+  --md-code-border: #e1d7bf;
+  --md-inline-bg: #efe6d1;
+  --md-quote-fg: #4a4234;
+  --md-quote-border: #c9b98f;
+  --md-accent: #8a3b12;
+  --md-selection: #ecd9a8;
+  --md-mark-bg: #f6dd8a;
+  --md-font: Charter, "Bitstream Charter", "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, "Noto Serif", "Times New Roman", serif;
+  --md-font-heading: var(--md-font);
+  --md-leading: 1.85;
+  --md-align: justify;
+  --md-hyphens: auto;
+  --md-heading-weight: 600;
+  --md-heading-leading: 1.3;
+  --md-h1: 2.2em;
+  --md-h2: 1.5em;
+  --md-h3: 1.2em;
+  --md-h4: 1em;
+  --md-h5: 1em;
+  --md-h6: 0.9em;
+  --md-h-top: 2.4em;
+  --md-h-bottom: 0.8em;
+  --md-measure: 34em;
+  --md-pad-x: clamp(1.25rem, 6vw, 4rem);
+  --md-pad-y: clamp(2rem, 6vw, 5rem);
+  --md-note: #1f5aa6;
+  --md-tip: #2d6a2d;
+  --md-important: #6d3a99;
+  --md-warning: #8a5500;
+  --md-caution: #a62a1c;
+  --md-hl-comment: #6b6150;
+  --md-hl-keyword: #9b2c1c;
+  --md-hl-string: #3d6b1f;
+  --md-hl-number: #1f5aa6;
+  --md-hl-title: #6d3a99;
+  --md-hl-type: #8a5500;
+  --md-hl-attr: #1f6b6b;
+  --md-hl-variable: #8a3b12;
+  --md-hl-meta: #5c5340;
+  --md-hl-tag: #9b2c1c;
+  --md-hl-regexp: #3d6b1f;
+  --md-hl-symbol: #1f5aa6;
+  --md-hl-add-fg: #1f5a1f;
+  --md-hl-add-bg: #e1f0d4;
+  --md-hl-del-fg: #8a1f14;
+  --md-hl-del-bg: #f6dcd6;
+}
+.markdown-body > p { margin-bottom: 0; }
+.markdown-body > p + p { margin-top: 0; text-indent: 1.6em; }
+.markdown-body > p + :is(ul, ol, dl, blockquote, pre, table, figure, details, .markdown-alert, .math-block, .mermaid-diagram, .table-of-contents),
+.markdown-body > :is(ul, ol, dl, blockquote, pre, table, figure, details, .markdown-alert, .math-block, .mermaid-diagram, .table-of-contents) + :not(h1, h2, h3, h4, h5, h6) { margin-top: 1.1em; }
+.markdown-body > :is(ul, ol, dl, blockquote, pre, table, figure, details, .markdown-alert, .math-block, .mermaid-diagram, .table-of-contents) { margin-bottom: 0; }
+.markdown-body :is(h1, h2, h3, h4, h5, h6) { text-align: center; hyphens: none; }
+.markdown-body h1 {
+  margin-top: 1.4em;
+  margin-bottom: 1.2em;
+  letter-spacing: 0.01em;
+}
+.markdown-body h1::after {
+  content: "";
+  display: block;
+  width: 3.5rem;
+  margin: 0.7em auto 0;
+  border-top: 1px solid var(--md-border-strong);
+}
+.markdown-body h2 {
+  font-variant: small-caps;
+  letter-spacing: 0.08em;
+  font-weight: 500;
+}
+.markdown-body h3 { font-style: italic; font-weight: 500; }
+.markdown-body h4, .markdown-body h5, .markdown-body h6 { font-weight: 500; font-style: italic; }
+.markdown-body h1 + p::first-letter,
+.markdown-body h2 + p::first-letter {
+  float: left;
+  margin: 0.08em 0.1em 0 0;
+  font-size: 3.4em;
+  line-height: 0.8;
+  font-weight: 500;
+  color: var(--md-link);
+}
+.markdown-body h1 + p,
+.markdown-body h2 + p { text-indent: 0; }
+.markdown-body a { text-decoration-color: color-mix(in srgb, currentColor 45%, transparent); }
+.markdown-body blockquote {
+  margin-inline: 1.5em;
+  padding: 0 0 0 1.2em;
+  font-style: italic;
+  border-left: 2px solid var(--md-quote-border);
+}
+.markdown-body li { margin-top: 0.3em; text-align: start; }
+.markdown-body hr {
+  width: 100%;
+  height: auto;
+  margin: 2.5em 0;
+  border: 0;
+  text-align: center;
+  line-height: 1;
+}
+.markdown-body hr::after {
+  content: "\2766";
+  color: var(--md-border-strong);
+  font-size: 1.3em;
+}
+.markdown-body pre { font-size: 0.82em; }
+.markdown-body section.footnotes { font-size: 0.85em; }
+.markdown-body .markdown-alert { text-align: start; }
+
+.markdown-body[data-scheme="dark"] {
+  color-scheme: dark;
+  --md-bg: #1c1a16;
+  --md-fg: #ddd5c4;
+  --md-heading: #f0e8d6;
+  --md-muted: #a79d88;
+  --md-link: #e0a070;
+  --md-link-hover: #f4c49c;
+  --md-link-visited: #c9a3d0;
+  --md-border: #3a352b;
+  --md-border-strong: #6f6652;
+  --md-subtle: #25221c;
+  --md-th-bg: #25221c;
+  --md-zebra: #201d18;
+  --md-code-bg: #25221c;
+  --md-code-fg: #ddd5c4;
+  --md-code-border: #3a352b;
+  --md-inline-bg: #2e2a22;
+  --md-quote-fg: #c4bba7;
+  --md-quote-border: #6f6652;
+  --md-accent: #e0a070;
+  --md-selection: #5a4a2a;
+  --md-mark-bg: #5a4a00;
+  --md-mark-fg: #fff3b0;
+  --md-kbd-bg: #25221c;
+  --md-error: #ff8a80;
+  --md-note: #7fb0ec;
+  --md-tip: #8fd08f;
+  --md-important: #c9a3e8;
+  --md-warning: #e8b860;
+  --md-caution: #f08a7c;
+  --md-callout-tint: 12%;
+  --md-hl-comment: #9a9078;
+  --md-hl-keyword: #f08a7c;
+  --md-hl-string: #a8d08a;
+  --md-hl-number: #7fb0ec;
+  --md-hl-title: #c9a3e8;
+  --md-hl-type: #e8b860;
+  --md-hl-attr: #7fcfcf;
+  --md-hl-variable: #e0a070;
+  --md-hl-meta: #a79d88;
+  --md-hl-tag: #f08a7c;
+  --md-hl-regexp: #a8d08a;
+  --md-hl-symbol: #7fb0ec;
+  --md-hl-add-fg: #b6e6a0;
+  --md-hl-add-bg: #1f3a18;
+  --md-hl-del-fg: #f6c4bc;
+  --md-hl-del-bg: #4a1f1a;
+}

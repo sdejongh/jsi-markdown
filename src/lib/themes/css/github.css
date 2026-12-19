@@ -1,0 +1,69 @@
+/* GitHub: the familiar GitHub Markdown look, light and dark. */
+.markdown-body {
+  --md-h1: 2em;
+  --md-h2: 1.5em;
+  --md-h1-rule: 1px solid var(--md-border);
+  --md-h2-rule: 1px solid var(--md-border);
+  --md-heading-weight: 600;
+  --md-h-top: 1.5em;
+  --md-h-bottom: 1em;
+  --md-leading: 1.5;
+  --md-measure: 52em;
+}
+.markdown-body h1 { margin-bottom: 0.75em; }
+.markdown-body h6 { font-weight: 600; }
+.markdown-body a { text-decoration: none; }
+.markdown-body a:hover { text-decoration: underline; }
+.markdown-body a:visited { color: var(--md-link); }
+.markdown-body li > p { margin-bottom: 1em; }
+.markdown-body li + li { margin-top: 0.25em; }
+.markdown-body tbody tr:nth-child(even) > td { background: var(--md-zebra); }
+
+.markdown-body[data-scheme="dark"] {
+  color-scheme: dark;
+  --md-bg: #0d1117;
+  --md-fg: #e6edf3;
+  --md-muted: #9198a1;
+  --md-link: #4493f8;
+  --md-link-hover: #79b8ff;
+  --md-link-visited: #4493f8;
+  --md-border: #3d444d;
+  --md-border-strong: #6b7580;
+  --md-subtle: #151b23;
+  --md-th-bg: #151b23;
+  --md-zebra: #111720;
+  --md-code-bg: #151b23;
+  --md-code-fg: #e6edf3;
+  --md-code-border: #3d444d;
+  --md-inline-bg: #262c36;
+  --md-quote-fg: #9198a1;
+  --md-quote-border: #3d444d;
+  --md-mark-bg: #5a4a00;
+  --md-mark-fg: #fff3b0;
+  --md-kbd-bg: #151b23;
+  --md-accent: #4493f8;
+  --md-selection: #1f4a80;
+  --md-error: #ff7b72;
+  --md-note: #4493f8;
+  --md-tip: #3fb950;
+  --md-important: #ab7df8;
+  --md-warning: #d29922;
+  --md-caution: #f85149;
+  --md-callout-tint: 12%;
+  --md-hl-comment: #9198a1;
+  --md-hl-keyword: #ff7b72;
+  --md-hl-string: #a5d6ff;
+  --md-hl-number: #79c0ff;
+  --md-hl-title: #d2a8ff;
+  --md-hl-type: #ffa657;
+  --md-hl-attr: #79c0ff;
+  --md-hl-variable: #ffa657;
+  --md-hl-meta: #79c0ff;
+  --md-hl-tag: #7ee787;
+  --md-hl-regexp: #a5d6ff;
+  --md-hl-symbol: #79c0ff;
+  --md-hl-add-fg: #aff5b4;
+  --md-hl-add-bg: #033a16;
+  --md-hl-del-fg: #ffdcd7;
+  --md-hl-del-bg: #67060c;
+}

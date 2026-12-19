@@ -1,0 +1,103 @@
+/* Academic: the look of a typeset article. Light only. */
+.markdown-body {
+  --md-bg: #ffffff;
+  --md-fg: #161616;
+  --md-heading: #0d0d0d;
+  --md-muted: #50504c;
+  --md-link: #1a3f8f;
+  --md-link-hover: #0f2a66;
+  --md-link-visited: #4a2a80;
+  --md-border: #c9c9c4;
+  --md-border-strong: #161616;
+  --md-subtle: #f5f5f2;
+  --md-th-bg: transparent;
+  --md-zebra: transparent;
+  --md-code-bg: #f5f5f2;
+  --md-code-border: #dcdcd6;
+  --md-inline-bg: #f0f0ec;
+  --md-quote-fg: #333330;
+  --md-quote-border: #c9c9c4;
+  --md-accent: #1a3f8f;
+  --md-selection: #cfdcf5;
+  --md-font: "Latin Modern Roman", "CMU Serif", "STIX Two Text", "Times New Roman", Times, "Liberation Serif", "Nimbus Roman", serif;
+  --md-font-heading: var(--md-font);
+  --md-leading: 1.55;
+  --md-align: justify;
+  --md-hyphens: auto;
+  --md-gap: 0.9em;
+  --md-radius: 2px;
+  --md-heading-weight: 700;
+  --md-h1: 1.85em;
+  --md-h2: 1.4em;
+  --md-h3: 1.15em;
+  --md-h4: 1em;
+  --md-h5: 1em;
+  --md-h6: 1em;
+  --md-h-top: 1.7em;
+  --md-h-bottom: 0.55em;
+  --md-measure: 40em;
+  --md-pad-y: clamp(1.5rem, 4vw, 3.5rem);
+  --md-note: #1a3f8f;
+  --md-tip: #1d6b3a;
+  --md-important: #5b2a8f;
+  --md-warning: #8a4b00;
+  --md-caution: #a31515;
+  --md-callout-tint: 6%;
+  --md-hl-comment: #5a5a55;
+  --md-hl-keyword: #1a3f8f;
+  --md-hl-string: #7a3000;
+  --md-hl-number: #00695c;
+  --md-hl-title: #5b2a8f;
+  --md-hl-type: #00695c;
+  --md-hl-attr: #6a3d00;
+  --md-hl-variable: #7a1f4f;
+  --md-hl-meta: #4a4a45;
+  --md-hl-tag: #1a3f8f;
+  --md-hl-regexp: #7a3000;
+  --md-hl-symbol: #7a1f4f;
+  --md-hl-add-fg: #14532d;
+  --md-hl-add-bg: #e3f4e8;
+  --md-hl-del-fg: #7f1d1d;
+  --md-hl-del-bg: #fbe6e6;
+}
+.markdown-body { font-feature-settings: "liga", "kern", "onum" 0; }
+.markdown-body h1 { text-align: center; margin-bottom: 0.8em; }
+.markdown-body h2 { font-variant: small-caps; letter-spacing: 0.02em; }
+.markdown-body h3 { font-style: italic; font-weight: 600; }
+.markdown-body h4, .markdown-body h5, .markdown-body h6 { font-style: italic; font-weight: 400; }
+.markdown-body :is(h1, h2, h3, h4, h5, h6) { text-align: start; hyphens: none; }
+.markdown-body h1 { text-align: center; }
+.markdown-body a { text-decoration: none; }
+.markdown-body a:hover { text-decoration: underline; }
+.markdown-body p { text-indent: 0; }
+.markdown-body blockquote {
+  margin-inline: 2em;
+  padding: 0;
+  font-style: italic;
+  border-left: 0;
+}
+.markdown-body blockquote > p { font-size: 0.97em; }
+.markdown-body li { text-align: justify; }
+.markdown-body pre { text-align: left; font-size: 0.82em; }
+.markdown-body :not(pre) > code { font-size: 0.85em; background: transparent; padding: 0; border-radius: 0; }
+.markdown-body table {
+  margin-inline: auto;
+  border-top: 2px solid var(--md-border-strong);
+  border-bottom: 2px solid var(--md-border-strong);
+  font-size: 0.95em;
+}
+.markdown-body th, .markdown-body td { border: 0; padding: 0.3em 0.9em; background: none; }
+.markdown-body thead th { border-bottom: 1px solid var(--md-border-strong); font-weight: 700; }
+.markdown-body tbody tr:nth-child(even) > td { background: none; }
+.markdown-body caption { caption-side: top; font-style: italic; }
+.markdown-body hr { width: 40%; margin: 2.2em auto; border-top-color: var(--md-border-strong); }
+.markdown-body .markdown-alert { border-left-width: 3px; border-radius: 0; text-align: left; }
+.markdown-body .markdown-alert .markdown-alert-title { font-variant: small-caps; letter-spacing: 0.04em; }
+.markdown-body section.footnotes { font-size: 0.85em; color: var(--md-fg); }
+.markdown-body dt { font-style: italic; font-weight: 600; }
+.markdown-body kbd { border-radius: 2px; }
+.markdown-body nav.table-of-contents { background: none; border-width: 1px 0; border-radius: 0; }
+@media print {
+  .markdown-body { font-size: 11pt; line-height: 1.4; }
+  .markdown-body a { color: inherit; }
+}
