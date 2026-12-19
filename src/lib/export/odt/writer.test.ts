@@ -65,9 +65,8 @@ describe("ODT package", () => {
   it("lists: styles per top-level list, start values, nesting, task glyphs", async () => {
     const { content } = await odtFor();
     const lists = all(content, "text:list");
-    const top = lists.filter((l) => l.parentElement?.tagName !== "text:list-item");
-    expect(top.every((l) => l.hasAttribute("text:style-name"))).toBe(true);
-    expect(new Set(top.map((l) => attr(l, "text:style-name"))).size).toBe(top.length);
+    expect(lists.every((l) => l.hasAttribute("text:style-name"))).toBe(true);
+    expect(new Set(lists.map((l) => attr(l, "text:style-name"))).size).toBe(lists.length);
     expect(all(content, "text:list-item").some((i) => attr(i, "text:start-value") === "5")).toBe(true);
     const depth = (el: Element) => {
       let d = 0;
@@ -75,8 +74,12 @@ describe("ODT package", () => {
       return d;
     };
     expect(Math.max(...lists.map(depth))).toBe(3);
-    const style = all(content, "text:list-style")[1];
-    expect(style.getElementsByTagName("text:list-level-style-number")[0].getAttribute("style:num-format")).toBe("1");
+    // A bullet sub-list under a numbered item keeps bullets: each list has its own style.
+    const styleOf = (list: Element) => all(content, "text:list-style").find((s) => attr(s, "style:name") === attr(list, "text:style-name"))!;
+    const two = all(content, "text:list-item").find((i) => i.firstElementChild?.textContent === "Two")!;
+    expect(styleOf(two.parentElement!).getElementsByTagName("text:list-level-style-number")[0].getAttribute("style:num-format")).toBe("1");
+    const nested = two.getElementsByTagName("text:list")[0];
+    expect(styleOf(nested).getElementsByTagName("text:list-level-style-number")[1].getAttribute("style:num-format")).toBe("a");
     expect(content.documentElement.textContent).toContain("\u2612Done task"); // the space is a text:s element
   });
 

@@ -98,5 +98,15 @@ export const mermaidRenderer: DiagramRenderer = async (source) => {
   const result = await mermaid.render(`jsi-export-mermaid-${++counter}`, source, {
     config: { securityLevel: "strict", theme: "default", output: { cssVariables: false } },
   });
-  return sanitizeSvg(result.svg);
+  return toXml(sanitizeSvg(result.svg));
 };
+
+/**
+ * DOMPurify serialises as HTML (`&nbsp;`, unclosed void elements), but an SVG
+ * image must be well-formed XML: re-serialise the sanitised tree with XMLSerializer.
+ */
+export function toXml(svgMarkup: string): string | null {
+  const doc = new DOMParser().parseFromString(`<!DOCTYPE html><html><body>${svgMarkup}</body></html>`, "text/html");
+  const svg = doc.body.querySelector("svg");
+  return svg ? new XMLSerializer().serializeToString(svg) : null;
+}

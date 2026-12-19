@@ -7,6 +7,7 @@
  *
  *   JSI_OFFICE_OUT=/tmp/out bunx vitest run src/lib/export/model/office.integration.test.ts
  *
+ * `JSI_OFFICE_MD=file.md` exports that file instead of the built-in sample.
  * Skipped by `bun run test`.
  */
 import { execFileSync } from "node:child_process";
@@ -47,7 +48,8 @@ describe.skipIf(!OUT)("office files for the real-application check", () => {
     const context = sampleContext(extra ?? SAMPLE_MARKDOWN);
     writeFileSync(join(OUT!, "sample.docx"), await exportDocxWith(context, deps));
     writeFileSync(join(OUT!, "sample.odt"), await exportOdtWith(context, deps));
-    const letter = sampleContext(extra ?? SAMPLE_MARKDOWN, { options: { pdf: { pageSize: "Letter" } } });
+    const letter = sampleContext(extra ?? SAMPLE_MARKDOWN, { options: { pdf: { pageSize: "Letter", landscape: true } } });
     writeFileSync(join(OUT!, "sample-letter.docx"), await exportDocxWith(letter, deps));
+    writeFileSync(join(OUT!, "sample-letter.odt"), await exportOdtWith(letter, deps));
   }, 60_000);
 });

@@ -212,7 +212,17 @@ export class DocxWriter {
     for (const block of blocks) {
       if (block.type === "heading" && block.id) this.bookmarks.name(block.id);
       else if (block.type === "quote" || block.type === "callout") this.registerHeadings(block.blocks);
+      else if (block.type === "list") for (const item of block.items) this.registerHeadings(item.blocks);
+      else if (block.type === "deflist") for (const item of block.items) for (const def of item.definitions) this.registerHeadings(def);
     }
+  }
+
+  /** Bookmark start/end around a heading's content. */
+  private headingBookmark(block: Extract<Block, { type: "heading" }>): [string, string] {
+    const name = block.id ? this.bookmarks.name(block.id) : null;
+    if (!name) return ["", ""];
+    const id = this.bookmarkId++;
+    return [`<w:bookmarkStart w:id="${id}" w:name="${attr(name)}"/>`, `<w:bookmarkEnd w:id="${id}"/>`];
   }
 
   private sectPr(footerRel: string): string {
@@ -256,10 +266,7 @@ export class DocxWriter {
   private block(block: Block, ctx: Ctx): string {
     switch (block.type) {
       case "heading": {
-        const name = block.id ? this.bookmarks.name(block.id) : null;
-        const id = this.bookmarkId++;
-        const start = name ? `<w:bookmarkStart w:id="${id}" w:name="${attr(name)}"/>` : "";
-        const end = name ? `<w:bookmarkEnd w:id="${id}"/>` : "";
+        const [start, end] = this.headingBookmark(block);
         const level = Math.min(6, Math.max(1, block.level));
         return `<w:p>${pPrXml(this.base(ctx, { style: `Heading${level}` }))}${start}${this.inlines(block.inlines, ctx)}${end}</w:p>`;
       }
@@ -343,8 +350,12 @@ export class DocxWriter {
     const style = outer.quote > 0 ? "Quote" : (outer.style ?? "ListParagraph");
     const pPr: PPr = { style, numId, ilvl: numId !== undefined ? level : undefined, indLeft: left, indHanging: LIST_INDENT, spacingAfter: 60 };
     const glyph = item.checked === null ? "" : this.checkbox(item.checked) + "<w:r><w:tab/></w:r>";
-    if (first && (first.type === "paragraph" || first.type === "heading")) {
+    if (first && first.type === "paragraph") {
       firstXml = `<w:p>${pPrXml(pPr)}${glyph}${this.inlines(first.inlines, inner)}</w:p>`;
+    } else if (first && first.type === "heading") {
+      // A heading inside a list item stays a list item: bold text, with its bookmark for links and the TOC.
+      const [start, end] = this.headingBookmark(first);
+      firstXml = `<w:p>${pPrXml(pPr)}${glyph}${start}${this.inlines(first.inlines, inner, { bold: true })}${end}</w:p>`;
     } else {
       firstXml = `<w:p>${pPrXml(pPr)}${glyph}</w:p>` + (first ? this.block(first, inner) : "");
     }

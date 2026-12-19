@@ -64,6 +64,11 @@ export function odfText(text: string): string {
   return out;
 }
 
+/** Left margin (mm) of a blockquote at a nesting depth. */
+function quoteMargin(depth: number): number {
+  return 5 + (depth - 1) * 6;
+}
+
 function mm(value: number): string {
   return `${(value / 10).toFixed(3)}cm`;
 }
@@ -189,7 +194,9 @@ export class OdtWriter {
   /** Paragraph style for a context (quotes are nested with growing indentation). */
   private ctxStyle(ctx: Ctx, base?: string, align?: string | null): string {
     if (ctx.quote > 0) {
-      return this.paragraphStyle("Quotations", { marginLeft: 5 + (ctx.quote - 1) * 6, align });
+      // Inside a list the list style owns the indentation: use a quote style without margins or border.
+      if (ctx.inList) return this.paragraphStyle("Quotation_20_List", { align });
+      return this.paragraphStyle("Quotations", { marginLeft: quoteMargin(ctx.quote), align });
     }
     return this.paragraphStyle(base ?? ctx.style, { align });
   }
@@ -200,6 +207,8 @@ export class OdtWriter {
     for (const block of blocks) {
       if (block.type === "heading" && block.id) this.bookmarks.name(block.id);
       else if (block.type === "quote" || block.type === "callout") this.registerHeadings(block.blocks);
+      else if (block.type === "list") for (const item of block.items) this.registerHeadings(item.blocks);
+      else if (block.type === "deflist") for (const item of block.items) for (const def of item.definitions) this.registerHeadings(def);
     }
   }
 
@@ -271,24 +280,19 @@ export class OdtWriter {
     }
   }
 
-  private listKinds(block: Extract<Block, { type: "list" }>, depth = 0, kinds: ListKind[] = []): ListKind[] {
-    if (depth >= 10) return kinds;
-    kinds[depth] ??= block.items.some((i) => i.checked !== null) ? "task" : block.ordered ? "ordered" : "bullet";
-    for (const item of block.items) {
-      for (const child of item.blocks) if (child.type === "list") this.listKinds(child, depth + 1, kinds);
-    }
-    return kinds;
-  }
-
-  private listStyle(block: Extract<Block, { type: "list" }>): string {
-    const kinds = this.listKinds(block);
+  /**
+   * Every `text:list` (nested ones included) gets its own list style, so that a
+   * bullet sub-list next to a numbered one keeps its markers and each list
+   * restarts its numbering. All levels share the list's kind.
+   */
+  private listStyle(block: Extract<Block, { type: "list" }>, offsetMm: number): string {
+    const kind: ListKind = block.items.some((i) => i.checked !== null) ? "task" : block.ordered ? "ordered" : "bullet";
     const name = `L${++this.counters.list}`;
     const bullets = ["•", "◦", "▪"];
     const formats = ["1", "a", "i"];
     let levels = "";
     for (let i = 0; i < 10; i++) {
-      const kind = kinds[i] ?? "bullet";
-      const left = (i + 1) * LIST_STEP_CM;
+      const left = (i + 1) * LIST_STEP_CM + offsetMm / 10;
       const geometry =
         '<style:list-level-properties text:list-level-position-and-space-mode="label-alignment">' +
         `<style:list-level-label-alignment text:label-followed-by="listtab" text:list-tab-stop-position="${left.toFixed(3)}cm" ` +
@@ -310,9 +314,9 @@ export class OdtWriter {
   }
 
   private list(block: Extract<Block, { type: "list" }>, ctx: Ctx): string {
-    const top = !ctx.inList;
-    const style = top ? ` text:style-name="${this.listStyle(block)}"` : "";
-    const inner: Ctx = { ...ctx, inList: true, style: ctx.footnote ? "Footnote" : "List_20_Paragraph", width: ctx.width - LIST_STEP_CM * 10 };
+    // List indentation replaces the paragraph's: lists inside quotes carry the quote's offset.
+    const style = ` text:style-name="${this.listStyle(block, ctx.quote > 0 ? quoteMargin(ctx.quote) : 0)}"`;
+    const inner: Ctx = { ...ctx, inList: true, style: ctx.footnote ? "Footnote" : "List_20_Paragraph", width: ctx.width - LIST_STEP_CM * 10 /* cm -> mm */ };
     const items = block.items
       .map((item, index) => {
         const start = index === 0 && block.ordered && block.start !== 1 ? ` text:start-value="${Math.max(0, block.start)}"` : "";
@@ -345,7 +349,7 @@ export class OdtWriter {
       .join("");
     const style = this.paragraphStyle("Preformatted_20_Text", {
       keepTogether: lines.length <= 40,
-      marginLeft: ctx.quote > 0 ? 5 + (ctx.quote - 1) * 6 + 3 : undefined,
+      marginLeft: ctx.quote > 0 ? quoteMargin(ctx.quote) + 3 : undefined,
     });
     return `<text:p text:style-name="${style}">${content}</text:p>`;
   }
@@ -402,7 +406,7 @@ export class OdtWriter {
     if (block.rows.length === 0) return "";
     const n = ++this.counters.table;
     const name = `Table${n}`;
-    const indent = ctx.quote > 0 ? 5 + (ctx.quote - 1) * 6 : 0;
+    const indent = ctx.quote > 0 ? quoteMargin(ctx.quote) : 0;
     const width = ctx.width;
     const widths = columnWidths(
       block.rows.map((row) => row.map((cell) => plainText(cell.inlines))),

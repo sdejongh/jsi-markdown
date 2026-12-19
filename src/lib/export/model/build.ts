@@ -99,7 +99,8 @@ function blockOf(node: Element, state: BuildState): Block[] {
     const level = Number(name[1]);
     const inlines = normalizeInlines(inlinesOf(node, {}, state, true));
     const id = node.getAttribute("id") ?? "";
-    state.headings.push({ level, text: plainText(inlines), id });
+    // Only headings with an id (top-level ones) are linkable and listed in the TOC, as in the preview.
+    if (id) state.headings.push({ level, text: plainText(inlines), id });
     return [{ type: "heading", level, id, inlines }];
   }
   if (name === "p") {

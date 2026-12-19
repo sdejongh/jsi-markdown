@@ -12,6 +12,8 @@
 #    LibreOffice; prints page counts and checks expected text with pdftotext.
 # 4. Renders the pages to PNG (pdftoppm) for visual inspection.
 # 5. Round-trips both files through pandoc to Markdown.
+#
+# JSI_OFFICE_MD=file.md exports that file instead of the sample (text checks are skipped).
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/../../../.." && pwd)"
@@ -24,7 +26,7 @@ echo "== generating into $OUT"
 (cd "$ROOT" && JSI_OFFICE_OUT="$OUT" bunx vitest run src/lib/export/model/office.integration.test.ts >/dev/null)
 
 fail=0
-for file in sample.docx sample.odt sample-letter.docx; do
+for file in sample.docx sample.odt sample-letter.docx sample-letter.odt; do
   dir="$OUT/unzipped-${file%.*}-${file##*.}"
   mkdir -p "$dir"
   (cd "$dir" && unzip -q "$OUT/$file")
@@ -41,14 +43,22 @@ if [ -n "$SCHEMAS" ]; then
   done
 fi
 
+docx_media=$(find "$OUT/unzipped-sample-docx/word/media" -type f 2>/dev/null | wc -l)
+odt_media=$(find "$OUT/unzipped-sample-odt/Pictures" -type f 2>/dev/null | wc -l)
+echo "== embedded images: docx=$docx_media odt=$odt_media"
+if [ -z "${JSI_OFFICE_MD:-}" ] && { [ "$docx_media" != 3 ] || [ "$odt_media" != 3 ]; }; then
+  echo "EXPECTED 3 embedded images (PNG, SVG, diagram) in each package"; fail=1
+fi
+
 echo "== first zip entry of sample.odt (must be 'mimetype', stored):"
 unzip -v "$OUT/sample.odt" | sed -n '4p'
 
 cd "$OUT"
 timeout 180 soffice --headless --convert-to pdf --outdir pdf sample-letter.docx >/dev/null 2>&1
+timeout 180 soffice --headless --convert-to pdf --outdir pdf-letter-odt sample-letter.odt >/dev/null 2>&1
 timeout 180 soffice --headless --convert-to odt --outdir roundtrip sample.docx >/dev/null 2>&1
 timeout 180 soffice --headless --convert-to pdf --outdir roundtrip roundtrip/sample.odt >/dev/null 2>&1
-for pdf in pdf/sample-letter.pdf roundtrip/sample.pdf; do
+for pdf in pdf/sample-letter.pdf pdf-letter-odt/sample-letter.pdf roundtrip/sample.pdf; do
   echo "== $pdf: $(pdfinfo "$pdf" | grep -E 'Pages|Page size' | tr -s ' ' | tr '\n' ' ')"
 done
 
@@ -61,6 +71,7 @@ timeout 180 soffice --headless --convert-to pdf --outdir pdf-odt sample.odt >/de
 for pdf in pdf-docx/sample.pdf pdf-odt/sample.pdf; do
   text="$(pdftotext -layout "$pdf" -)"
   missing=0
+  [ -n "${JSI_OFFICE_MD:-}" ] && { pdftoppm -r 70 -png "$pdf" "$(dirname "$pdf")/page"; continue; }
   for e in "${expect[@]}"; do
     grep -qF -- "$e" <<<"$text" || { echo "MISSING in $pdf: $e"; missing=1; fail=1; }
   done

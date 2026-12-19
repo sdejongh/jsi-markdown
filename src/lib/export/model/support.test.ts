@@ -57,7 +57,10 @@ describe("layout helpers", () => {
     expect(normalizeHref(" javascript:alert(1)")).toBeNull();
     expect(normalizeHref("data:text/html,x")).toBeNull();
     expect(normalizeHref("mailto:a@b.c")).toBe("mailto:a@b.c");
-    expect(normalizeHref("https://e.com/%E0%A4%A")).toBeTruthy(); // malformed escape: kept, never throws
+    expect(normalizeHref("https://e.com/%E0%A4%A")).toBe("https://e.com/%E0%A4%25A"); // malformed escape, never throws
+    expect(normalizeHref("https://e.com/?next=https%3A%2F%2Fy.com&a=%26")).toBe("https://e.com/?next=https%3A%2F%2Fy.com&a=%26");
+    expect(normalizeHref("https://e.com/été 😀")).toBe("https://e.com/%C3%A9t%C3%A9%20%F0%9F%98%80");
+    expect(normalizeHref("https://e.com/a|b{c}")).toBe("https://e.com/a%7Cb%7Bc%7D");
     expect(normalizeHref("x\ud800")).toBe("x");
   });
 });

@@ -64,15 +64,15 @@ export function columnWidths(rows: string[][], columns: number, total: number, m
   return widths;
 }
 
-/** A safe, URI-encoded link target, or null for schemes that must not be linked. */
+/**
+ * A safe link target, or null for schemes that must not be linked. Only what is
+ * illegal in a URI is percent-encoded (spaces, non-ASCII, `<>"{}|\\^\``, and a `%`
+ * that does not start an escape): existing escapes such as `%2F` are preserved.
+ */
 export function normalizeHref(href: string): string | null {
   const value = cleanXmlText(href).trim();
   if (!value || /^(?:javascript|vbscript|data):/i.test(value.replace(/[\s\u0000-\u001f]/g, ""))) return null;
-  try {
-    return encodeURI(decodeURI(value));
-  } catch {
-    return value.replace(/[^\x21-\x7e]/g, (c) => encodeURIComponent(c));
-  }
+  return value.replace(/%(?![0-9A-Fa-f]{2})|[^\x21-\x7E]|[<>"{}|\\^`]/gu, (c) => (c === "%" ? "%25" : encodeURIComponent(c)));
 }
 
 /**

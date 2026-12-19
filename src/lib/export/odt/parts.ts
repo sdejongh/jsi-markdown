@@ -151,6 +151,7 @@ export function stylesXml(meta: DocumentMeta, page: PageSetup): string {
     pstyle("Footnote", "Footnote", "Standard", '<style:paragraph-properties fo:margin-left="0.4cm" fo:text-indent="-0.4cm" fo:margin-bottom="0.05cm"/><style:text-properties fo:font-size="9pt"/>', ' style:class="extra"') +
     pstyle("Footer", "Footer", "Standard", '<style:paragraph-properties fo:text-align="center"/><style:text-properties fo:font-size="9pt" fo:color="#7f7f7f"/>', ' style:class="extra"') +
     pstyle("List_20_Paragraph", "List Paragraph", "Text_20_body", '<style:paragraph-properties fo:margin-bottom="0.1cm"/>', ' style:class="list"') +
+    pstyle("Quotation_20_List", "Quotation List", "List_20_Paragraph", '<style:text-properties fo:font-style="italic" fo:color="#404040"/>', ' style:class="list"') +
     pstyle("Definition_20_Term", "Definition Term", "Text_20_body", '<style:paragraph-properties fo:margin-bottom="0.05cm" fo:keep-with-next="always"/><style:text-properties fo:font-weight="bold"/>', ' style:class="html"') +
     pstyle("Definition", "Definition", "Text_20_body", '<style:paragraph-properties fo:margin-left="1cm"/>', ' style:class="html"') +
     pstyle("Figure", "Figure", "Text_20_body", '<style:paragraph-properties fo:text-align="center" fo:margin-top="0.2cm" fo:margin-bottom="0.3cm"/>', ' style:class="extra"') +

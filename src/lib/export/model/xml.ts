@@ -4,12 +4,15 @@
  * other than tab/LF/CR, lone surrogates, U+FFFE/U+FFFF) are removed.
  */
 
+// Surrogate pairs are matched first so that they can be kept; any other match is illegal
+// (C0 controls other than tab/LF/CR, lone surrogates, U+FFFE/U+FFFF). No lookbehind:
+// older WebKit cannot parse it.
 // eslint-disable-next-line no-control-regex
-const ILLEGAL = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]|[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g;
+const ILLEGAL = /[\uD800-\uDBFF][\uDC00-\uDFFF]|[\u0000-\u0008\u000B\u000C\u000E-\u001F\uD800-\uDFFF\uFFFE\uFFFF]/g;
 
 /** Remove characters that cannot appear in an XML 1.0 document. */
 export function cleanXmlText(text: string): string {
-  return text.replace(ILLEGAL, "");
+  return text.replace(ILLEGAL, (match) => (match.length === 2 ? match : ""));
 }
 
 const TEXT_ESCAPES: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;" };
