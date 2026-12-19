@@ -39,10 +39,13 @@ export const livePreviewTheme = EditorView.baseTheme({
    * rule of the editor core with the same selector wins. `--lp-line-pad`
    * must match the horizontal start padding of `.cm-line` (CodeMirror: 6px).
    */
-  ".cm-content": {
+  // Scoped to the root class that only exists while live preview is active:
+  // base-theme rules stay in the page after the extension is removed, so an
+  // unscoped `.cm-content` rule would leak into source mode.
+  "&.cm-lp-root .cm-content": {
     fontFamily: "var(--lp-font, var(--font-ui, system-ui, sans-serif))",
   },
-  ".cm-line": {
+  "&.cm-lp-root .cm-line": {
     lineHeight: "1.65",
   },
 
