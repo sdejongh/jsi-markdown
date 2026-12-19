@@ -129,6 +129,9 @@ const BlockMathParser: BlockParser = {
     // Single-line form: `$$ x $$`.
     const rest = line.text.slice(line.pos + 2);
     const trimmed = rest.trimEnd();
+    // `$$x$$ trailing text` is inline math inside a paragraph, not a block.
+    const inner = rest.indexOf("$$");
+    if (inner >= 0 && inner + 2 < trimmed.length) return false;
     if (trimmed.length >= 2 && trimmed.endsWith("$$")) {
       const closeFrom = cx.lineStart + line.pos + 2 + trimmed.length - 2;
       if (closeFrom > from + 2) children.push(cx.elt("MathContent", from + 2, closeFrom));
@@ -142,6 +145,9 @@ const BlockMathParser: BlockParser = {
     let end = cx.lineStart + line.text.length;
     const depth = cx.depth;
     while (cx.nextLine() && lineDepth(line) >= depth) {
+      // An unterminated block stops at the first blank line instead of
+      // swallowing the rest of the document while the user is typing.
+      if (line.next < 0) break;
       const lineFrom = cx.lineStart + line.basePos;
       const text = line.text.slice(line.basePos);
       const t2 = text.trimEnd();
@@ -162,7 +168,7 @@ const BlockMathParser: BlockParser = {
       if (contentFrom < 0) contentFrom = lineFrom;
       contentTo = end;
     }
-    // Unterminated: the block runs to the end of its container, like a code fence.
+    // Unterminated (blank line or end of container): a single BlockMathMark.
     if (contentFrom >= 0) children.splice(1, 0, cx.elt("MathContent", contentFrom, contentTo));
     cx.addElement(cx.elt("BlockMath", from, end, sortElements(children)));
     return true;

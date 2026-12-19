@@ -31,10 +31,13 @@ export interface MathResult {
 }
 
 const CACHE_LIMIT = 500;
+/** Longer sources are shown as plain text and never cached. */
+const MAX_TEX_LENGTH = 8000;
 const cache = new Map<string, MathResult>();
 
 /** Render TeX to HTML (KaTeX must be loaded). Never throws. */
 export function renderTex(tex: string, display: boolean): MathResult {
+  if (tex.length > MAX_TEX_LENGTH) return { html: null, error: null };
   const key = (display ? "D" : "I") + tex;
   const hit = cache.get(key);
   if (hit) return hit;

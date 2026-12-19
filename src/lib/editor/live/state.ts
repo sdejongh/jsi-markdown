@@ -48,6 +48,11 @@ export interface RevealState {
   readonly ranges: readonly SelRange[];
   /** Bumped by `refreshLive`. */
   readonly generation: number;
+  /**
+   * The selection was moved by search while focus is in the search panel:
+   * reveal it anyway so the match is visible.
+   */
+  readonly searching: boolean;
 }
 
 function sameRanges(a: readonly SelRange[], b: readonly SelRange[]): boolean {
@@ -63,31 +68,36 @@ function activeRanges(state: EditorState, focused: boolean): readonly SelRange[]
 
 export const revealField = StateField.define<RevealState>({
   create(state) {
-    return { focused: false, pointerDown: false, ranges: activeRanges(state, false), generation: 0 };
+    return { focused: false, pointerDown: false, ranges: activeRanges(state, false), generation: 0, searching: false };
   },
   update(value, tr: Transaction) {
-    let { focused, pointerDown, generation } = value;
+    let { focused, pointerDown, generation, searching } = value;
     for (const e of tr.effects) {
-      if (e.is(setFocused)) focused = e.value;
-      else if (e.is(setPointerDown)) pointerDown = e.value;
+      if (e.is(setFocused)) {
+        focused = e.value;
+        searching = false;
+      } else if (e.is(setPointerDown)) pointerDown = e.value;
       else if (e.is(refreshLive)) generation++;
     }
+    if (tr.isUserEvent("select.search")) searching = true;
+    else if (tr.selection) searching = false;
     let ranges: readonly SelRange[];
     if (pointerDown && focused) {
       ranges = tr.docChanged
         ? value.ranges.map((r) => ({ from: tr.changes.mapPos(r.from, -1), to: tr.changes.mapPos(r.to, 1) }))
         : value.ranges;
     } else {
-      ranges = activeRanges(tr.state, focused);
+      ranges = activeRanges(tr.state, focused || searching);
     }
     if (
       focused === value.focused &&
       pointerDown === value.pointerDown &&
       generation === value.generation &&
+      searching === value.searching &&
       sameRanges(ranges, value.ranges)
     )
       return value;
-    return { focused, pointerDown, ranges, generation };
+    return { focused, pointerDown, ranges, generation, searching };
   },
 });
 

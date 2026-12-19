@@ -95,6 +95,16 @@ describe("math", () => {
     expect(find(list, "ListItem").length).toBe(2);
   });
 
+  it("does not run away", () => {
+    const trailing = "$$x$$ tail\n\npara";
+    expect(names(trailing)).not.toContain("BlockMath");
+    expect(find(trailing, "InlineMath")).toEqual(["InlineMath[0,5]"]);
+    const open = "$$\nopen\n\n# H";
+    expect(find(open, "BlockMath")).toEqual(["BlockMath[0,7]"]);
+    expect(find(open, "BlockMathMark").length).toBe(1);
+    expect(names(open)).toContain("ATXHeading1");
+  });
+
   it("interrupts a paragraph", () => {
     expect(names("text\n$$\nx\n$$")).toContain("BlockMath");
   });

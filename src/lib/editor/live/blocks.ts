@@ -15,7 +15,7 @@ import { Decoration, EditorView, type DecorationSet, WidgetType } from "@codemir
 import { syntaxTree } from "@codemirror/language";
 import type { SyntaxNode, Tree } from "@lezer/common";
 import { enclosed, isDarkTheme, liveOptions, revealField, touches, type ResolvedOptions, type SelRange } from "./state";
-import { FrontMatterWidget, ImagePreviewWidget, MathBlockWidget, MermaidWidget, TableWidget } from "./widgets";
+import { FrontMatterWidget, ImagePreviewWidget, MathBlockWidget, MermaidWidget, TableWidget, type BlockLayout } from "./widgets";
 import { linePrefixLength } from "./render/table";
 
 export type BlockKind = "table" | "math" | "mermaid" | "frontmatter";
@@ -32,6 +32,8 @@ export interface BlockCandidate {
   source: string;
   /** Content used by the widget (TeX, diagram source...). */
   content: string;
+  /** Blockquote depth and list indentation of the block. */
+  layout: BlockLayout;
 }
 
 /** Nodes whose children may contain block candidates. */
@@ -73,7 +75,8 @@ function candidateFor(state: EditorState, node: SyntaxNode, opts: ResolvedOption
       kind = "table";
       break;
     case "BlockMath":
-      if (!opts.math) return null;
+      // Only closed blocks are rendered; an unterminated one stays source.
+      if (!opts.math || node.getChildren("BlockMathMark").length < 2) return null;
       kind = "math";
       break;
     case "FencedCode":
@@ -100,7 +103,10 @@ function candidateFor(state: EditorState, node: SyntaxNode, opts: ResolvedOption
     if (closing.length > 1 && lines.length) lines.pop();
     content = lines.join("\n");
   }
-  return { kind, nodeFrom: node.from, nodeTo: node.to, from: range.from, to: range.to, source, content };
+  const prefix = state.doc.sliceString(range.from, node.from);
+  const quote = (prefix.match(/>/g) ?? []).length;
+  const indent = prefix.replace(/^(?:[ \t]*>[ \t]?)*/, "").replace(/\t/g, "    ").length;
+  return { kind, nodeFrom: node.from, nodeTo: node.to, from: range.from, to: range.to, source, content, layout: { quote, indent } };
 }
 
 /** Collect block candidates (pure, used by the field and the tests). */
@@ -162,11 +168,11 @@ export function imageInfo(state: EditorState, node: SyntaxNode): { src: string; 
 function widgetFor(c: BlockCandidate, dark: boolean, preview: boolean, selected = false): WidgetType | null {
   switch (c.kind) {
     case "table":
-      return preview ? null : new TableWidget(c.source, selected);
+      return preview ? null : new TableWidget(c.source, selected, c.layout);
     case "math":
-      return new MathBlockWidget(c.content, preview, selected);
+      return new MathBlockWidget(c.content, preview, selected, c.layout);
     case "mermaid":
-      return new MermaidWidget(c.content, dark, preview, selected);
+      return new MermaidWidget(c.content, dark, preview, selected, c.layout);
     case "frontmatter":
       return preview ? null : new FrontMatterWidget(c.source, selected);
   }
@@ -276,7 +282,11 @@ export const blockField = StateField.define<BlockState>({
  * before (after) it, stop inside the block instead, which reveals its source.
  */
 export const enterBlocksOnVerticalMotion = EditorState.transactionFilter.of((tr): Transaction | TransactionSpec => {
-  if (!tr.selection || tr.docChanged || !tr.isUserEvent("select") || tr.isUserEvent("select.pointer")) return tr;
+  if (!tr.selection || tr.docChanged) return tr;
+  // Keyboard motions ("select"), and motions of keymaps that do not annotate
+  // their transactions (Vim). Pointer selections are left alone.
+  const event = tr.annotation(Transaction.userEvent);
+  if (event !== undefined && (!tr.isUserEvent("select") || tr.isUserEvent("select.pointer"))) return tr;
   if (tr.selection.ranges.length !== 1 || tr.startState.selection.ranges.length !== 1) return tr;
   const start = tr.startState.selection.main;
   const next = tr.selection.main;

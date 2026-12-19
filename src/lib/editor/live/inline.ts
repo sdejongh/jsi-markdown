@@ -173,6 +173,20 @@ export function buildInlineDecorations(state: EditorState, input: InlineBuildInp
     lineClass(lineFrom, "cm-lp-list-line", `--lp-hang: ${hang}`);
   };
 
+  const orderedWidths = new Map<number, number>();
+  /** Widest `marker + space` (in columns) of an ordered list. */
+  const orderedWidth = (list: SyntaxNode): number => {
+    let w = orderedWidths.get(list.from);
+    if (w !== undefined) return w;
+    w = 0;
+    for (let item = list.firstChild; item; item = item.nextSibling) {
+      const m = item.name === "ListItem" ? item.firstChild : null;
+      if (m && m.name === "ListMark") w = Math.max(w, m.to - m.from + 1);
+    }
+    orderedWidths.set(list.from, w);
+    return w;
+  };
+
   const handleListMark = (node: SyntaxNode) => {
     const line = doc.lineAt(node.from);
     const item = node.parent;
@@ -203,7 +217,19 @@ export function buildInlineDecorations(state: EditorState, input: InlineBuildInp
       listPrefix(line.from, [indentSeg, [node.from, end, markWidth]], `calc(${indentCols}ch + ${markWidth})`);
       return;
     }
-    const markCols = columns(doc.sliceString(node.from, end));
+    let markCols = columns(doc.sliceString(node.from, end));
+    if (ordered && list) {
+      // Numbers are right-aligned in a box sized for the widest marker of the list.
+      markCols = Math.max(markCols, orderedWidth(list));
+      decos.push(
+        Decoration.mark({ class: "cm-lp-list-prefix cm-lp-ordered-prefix", attributes: { style: `min-width: ${markCols}ch` } }).range(
+          node.from,
+          end,
+        ),
+      );
+      listPrefix(line.from, [indentSeg], `${indentCols + markCols}ch`);
+      return;
+    }
     listPrefix(line.from, [indentSeg, [node.from, end, `${markCols}ch`]], `${indentCols + markCols}ch`);
   };
 

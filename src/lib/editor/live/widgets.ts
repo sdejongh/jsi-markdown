@@ -13,6 +13,29 @@ import { buildTableModel, linePrefixLength, renderTable } from "./render/table";
 
 const LINE_HEIGHT = 26;
 
+/** Container context of a block widget: blockquote depth and list indentation (columns). */
+export interface BlockLayout {
+  quote: number;
+  indent: number;
+}
+
+export function sameLayout(a: BlockLayout | undefined, b: BlockLayout | undefined): boolean {
+  return (a?.quote ?? 0) === (b?.quote ?? 0) && (a?.indent ?? 0) === (b?.indent ?? 0);
+}
+
+/** Draw the quote rules / list indentation of the lines a block widget replaces. */
+function applyLayout(dom: HTMLElement, layout: BlockLayout | undefined): HTMLElement {
+  const quote = layout?.quote ?? 0;
+  const indent = layout?.indent ?? 0;
+  if (quote || indent) {
+    dom.classList.add("cm-lp-block-nested");
+    dom.style.setProperty("--lp-quote-depth", String(quote));
+    dom.style.setProperty("--lp-block-indent", `${indent}ch`);
+    if (quote) dom.classList.add("cm-lp-block-in-quote");
+  }
+  return dom;
+}
+
 /** Widgets fully inside a selection get this class (native selection is hidden inside widgets). */
 function markSelected(dom: HTMLElement, selected: boolean): HTMLElement {
   dom.classList.toggle("cm-lp-selected", selected);
@@ -163,11 +186,14 @@ export class MathBlockWidget extends WidgetType {
     readonly tex: string,
     readonly preview: boolean,
     readonly selected = false,
+    readonly layout?: BlockLayout,
   ) {
     super();
   }
   eq(other: MathBlockWidget) {
-    return other.tex === this.tex && other.preview === this.preview && other.selected === this.selected;
+    return (
+      other.tex === this.tex && other.preview === this.preview && other.selected === this.selected && sameLayout(other.layout, this.layout)
+    );
   }
   toDOM(view: EditorView) {
     const el = document.createElement("div");
@@ -176,10 +202,10 @@ export class MathBlockWidget extends WidgetType {
     inner.className = "cm-lp-math";
     el.appendChild(inner);
     fillMath(inner, this.tex, true, () => measureLater(view));
-    return markSelected(el, this.selected);
+    return applyLayout(markSelected(el, this.selected), this.layout);
   }
   updateDOM(dom: HTMLElement, view: EditorView, from: MathBlockWidget): boolean {
-    if (from.preview !== this.preview) return false;
+    if (from.preview !== this.preview || !sameLayout(from.layout, this.layout)) return false;
     const inner = dom.firstElementChild as HTMLElement | null;
     if (!inner) return false;
     markSelected(dom, this.selected);
@@ -207,12 +233,17 @@ export class MermaidWidget extends WidgetType {
     readonly dark: boolean,
     readonly preview: boolean,
     readonly selected = false,
+    readonly layout?: BlockLayout,
   ) {
     super();
   }
   eq(other: MermaidWidget) {
     return (
-      other.source === this.source && other.dark === this.dark && other.preview === this.preview && other.selected === this.selected
+      other.source === this.source &&
+      other.dark === this.dark &&
+      other.preview === this.preview &&
+      other.selected === this.selected &&
+      sameLayout(other.layout, this.layout)
     );
   }
   toDOM(view: EditorView) {
@@ -222,7 +253,7 @@ export class MermaidWidget extends WidgetType {
     inner.className = "cm-lp-diagram-body";
     el.appendChild(inner);
     this.fill(inner, view, false);
-    return markSelected(el, this.selected);
+    return applyLayout(markSelected(el, this.selected), this.layout);
   }
   private fill(inner: HTMLElement, view: EditorView, debounce: boolean) {
     const hit = peekDiagram(this.source, this.dark);
@@ -250,7 +281,7 @@ export class MermaidWidget extends WidgetType {
     else run();
   }
   updateDOM(dom: HTMLElement, view: EditorView, from: MermaidWidget): boolean {
-    if (from.preview !== this.preview) return false;
+    if (from.preview !== this.preview || !sameLayout(from.layout, this.layout)) return false;
     const inner = dom.firstElementChild as HTMLElement | null;
     if (!inner) return false;
     markSelected(dom, this.selected);
@@ -275,11 +306,12 @@ export class TableWidget extends WidgetType {
   constructor(
     readonly source: string,
     readonly selected = false,
+    readonly layout?: BlockLayout,
   ) {
     super();
   }
   eq(other: TableWidget) {
-    return other.source === this.source && other.selected === this.selected;
+    return other.source === this.source && other.selected === this.selected && sameLayout(other.layout, this.layout);
   }
   updateDOM(dom: HTMLElement, _view: EditorView, from: TableWidget): boolean {
     if (from.source !== this.source) return false;
@@ -293,7 +325,7 @@ export class TableWidget extends WidgetType {
     const model = buildTableModel(this.source);
     wrap.appendChild(renderTable(model, { math: opts.math, onAsync: () => measureLater(view) }));
     wrap.addEventListener("mousedown", (e) => onTableMouseDown(view, wrap, e));
-    return markSelected(wrap, this.selected);
+    return applyLayout(markSelected(wrap, this.selected), this.layout);
   }
   get estimatedHeight() {
     const rows = this.source.split("\n").length - 1;
@@ -408,6 +440,8 @@ export class CheckboxWidget extends WidgetType {
       if (e.button !== 0) return;
       e.preventDefault();
       toggleCheckboxAt(view, view.posAtDOM(box));
+      // Keep keyboard shortcuts (undo...) working after a click.
+      if (!view.hasFocus) view.focus();
     });
     return box;
   }

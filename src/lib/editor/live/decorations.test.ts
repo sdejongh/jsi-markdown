@@ -311,7 +311,7 @@ describe("block decorations", () => {
     const d = "above\n| a | b |\n| - | - |\n| 1 | 2 |\n\nbelow";
     let state = makeState(d);
     const below = d.indexOf("\n\nbelow") + 1;
-    state = state.update({ selection: { anchor: below } }).state;
+    state = state.update({ selection: { anchor: below }, userEvent: "select.pointer" }).state;
     // A vertical motion that skipped the table (line 5 -> line 1) stops on its last line.
     const tr = state.update({ selection: EditorSelection.cursor(1), userEvent: "select" });
     expect(tr.state.doc.lineAt(tr.state.selection.main.head).number).toBe(4);

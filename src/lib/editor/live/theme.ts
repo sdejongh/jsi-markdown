@@ -34,12 +34,29 @@ const brokenIcon =
   "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238b93a1' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='3' width='18' height='18' rx='2'/%3E%3Ccircle cx='9' cy='9' r='2'/%3E%3Cpath d='m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21'/%3E%3Cpath d='m3 3 18 18'/%3E%3C/svg%3E\")";
 
 export const livePreviewTheme = EditorView.baseTheme({
-  /* Reading-oriented defaults; the editor core's own theme takes precedence. */
-  "&.cm-lp-root .cm-content": {
+  /*
+   * Reading-oriented defaults. This is a base theme: any `EditorView.theme`
+   * rule of the editor core with the same selector wins. `--lp-line-pad`
+   * must match the horizontal start padding of `.cm-line` (CodeMirror: 6px).
+   */
+  ".cm-content": {
     fontFamily: "var(--lp-font, var(--font-ui, system-ui, sans-serif))",
   },
-  "&.cm-lp-root .cm-line": {
+  ".cm-line": {
     lineHeight: "1.65",
+  },
+
+  /* Block widgets nested in blockquotes / list items */
+  "div.cm-lp-block-nested": {
+    marginLeft: "calc(var(--lp-quote-depth, 0) * 0.9em + var(--lp-block-indent, 0ch))",
+  },
+  "div.cm-lp-block-nested.cm-lp-block-in-quote": {
+    marginLeft: "0",
+    paddingLeft: "calc(var(--lp-line-pad, 6px) + var(--lp-quote-depth, 1) * 0.9em + 0.25em + var(--lp-block-indent, 0ch))",
+    backgroundImage: `repeating-linear-gradient(to right, ${borderStrong} 0 3px, transparent 3px 0.9em)`,
+    backgroundSize: "calc(var(--lp-quote-depth, 1) * 0.9em) 100%",
+    backgroundRepeat: "no-repeat",
+    backgroundPosition: "var(--lp-line-pad, 6px) 0",
   },
 
   /* Rendered widgets inside a selection: the native selection is hidden in them. */
@@ -126,7 +143,7 @@ export const livePreviewTheme = EditorView.baseTheme({
   },
   ".cm-lp-image-in-text": { verticalAlign: "middle" },
   ".cm-lp-image-in-text img": { maxHeight: "6em", width: "auto" },
-  ".cm-lp-image-block": { display: "block", padding: "0.35em 0 0.5em 6px" },
+  ".cm-lp-image-block": { display: "block", padding: "0.35em 0 0.5em var(--lp-line-pad, 6px)" },
   ".cm-lp-image-broken": {
     display: "inline-flex",
     alignItems: "center",
@@ -153,16 +170,16 @@ export const livePreviewTheme = EditorView.baseTheme({
   /* Block quotes and callouts */
   ".cm-line.cm-lp-quote": {
     "--lp-quote-pad": "calc(var(--lp-quote-depth, 1) * 0.9em + 0.25em)",
-    paddingLeft: "calc(6px + var(--lp-quote-pad))",
+    paddingLeft: "calc(var(--lp-line-pad, 6px) + var(--lp-quote-pad))",
     color: "var(--syntax-quote, #5b6474)",
     backgroundImage: `repeating-linear-gradient(to right, ${borderStrong} 0 3px, transparent 3px 0.9em)`,
     backgroundSize: "calc(var(--lp-quote-depth, 1) * 0.9em) 100%",
     backgroundRepeat: "no-repeat",
-    backgroundPosition: "6px 0",
+    backgroundPosition: "var(--lp-line-pad, 6px) 0",
   },
   ".cm-line.cm-lp-callout": {
     "--lp-quote-pad": "calc(var(--lp-quote-depth, 1) * 0.9em + 0.35em)",
-    paddingLeft: "calc(6px + var(--lp-quote-pad))",
+    paddingLeft: "calc(var(--lp-line-pad, 6px) + var(--lp-quote-pad))",
     paddingRight: "0.75em",
     backgroundColor: "var(--lp-callout-bg)",
     boxShadow: "inset 3px 0 0 var(--lp-callout-fg)",
@@ -193,10 +210,11 @@ export const livePreviewTheme = EditorView.baseTheme({
 
   /* Lists */
   ".cm-line.cm-lp-list-line": {
-    paddingLeft: "calc(6px + var(--lp-quote-pad, 0px) + var(--lp-hang, 0px))",
+    paddingLeft: "calc(var(--lp-line-pad, 6px) + var(--lp-quote-pad, 0px) + var(--lp-hang, 0px))",
     textIndent: "calc(-1 * var(--lp-hang, 0px))",
   },
   ".cm-lp-list-prefix": { display: "inline-block", textIndent: "0", whiteSpace: "pre" },
+  ".cm-lp-ordered-prefix": { textAlign: "right" },
   ".cm-lp-bullet": { color: "transparent", position: "relative" },
   ".cm-lp-bullet::after": {
     position: "absolute",
@@ -258,7 +276,7 @@ export const livePreviewTheme = EditorView.baseTheme({
   ".cm-line.cm-lp-hr::after": {
     content: '""',
     position: "absolute",
-    left: "6px",
+    left: "var(--lp-line-pad, 6px)",
     right: "2px",
     top: "50%",
     borderTop: `2px solid ${border}`,
@@ -271,7 +289,7 @@ export const livePreviewTheme = EditorView.baseTheme({
     lineHeight: "1.55",
     // Translucent so the selection layer drawn under the text stays visible.
     backgroundColor: codeBg,
-    paddingLeft: "calc(6px + 0.9em)",
+    paddingLeft: "calc(var(--lp-line-pad, 6px) + 0.9em)",
     paddingRight: "0.9em",
     boxShadow: `inset 1px 0 0 ${border}, inset -1px 0 0 ${border}`,
   },
@@ -312,7 +330,7 @@ export const livePreviewTheme = EditorView.baseTheme({
   /* Tables */
   ".cm-lp-table-wrap": {
     overflowX: "auto",
-    padding: "0.4em 2px 0.5em 6px",
+    padding: "0.4em 2px 0.5em var(--lp-line-pad, 6px)",
     cursor: "text",
   },
   ".cm-lp-table": {
@@ -353,7 +371,7 @@ export const livePreviewTheme = EditorView.baseTheme({
   ".cm-lp-math-inline": { padding: "0 0.1em" },
   ".cm-lp-math-display-inline": { display: "inline-block", verticalAlign: "middle" },
   ".cm-lp-math-block": {
-    padding: "0.5em 6px",
+    padding: "0.5em var(--lp-line-pad, 6px)",
     textAlign: "center",
     overflowX: "auto",
     overflowY: "hidden",
@@ -370,14 +388,14 @@ export const livePreviewTheme = EditorView.baseTheme({
     padding: "0.1em 0.35em",
   },
   ".cm-lp-preview": {
-    margin: "0.25em 2px 0.5em 6px",
+    margin: "0.25em 2px 0.5em var(--lp-line-pad, 6px)",
     border: `1px dashed ${borderStrong}`,
     borderRadius: "var(--radius-md, 0.375rem)",
     backgroundColor: bgSubtle,
   },
 
   /* Mermaid */
-  ".cm-lp-diagram": { padding: "0.5em 6px", cursor: "text" },
+  ".cm-lp-diagram": { padding: "0.5em var(--lp-line-pad, 6px)", cursor: "text" },
   ".cm-lp-diagram-body": { display: "flex", justifyContent: "center", overflowX: "auto" },
   ".cm-lp-diagram-body svg": { maxWidth: "100%", height: "auto" },
   ".cm-lp-diagram-pending": {
@@ -400,7 +418,7 @@ export const livePreviewTheme = EditorView.baseTheme({
     display: "grid",
     gridTemplateColumns: "max-content 1fr",
     gap: "0.1em 1.1em",
-    margin: "0.25em 2px 0.6em 6px",
+    margin: "0.25em 2px 0.6em var(--lp-line-pad, 6px)",
     padding: "0.5em 0.8em",
     fontSize: "0.82em",
     lineHeight: "1.5",

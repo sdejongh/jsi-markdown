@@ -201,6 +201,22 @@ class PointerPlugin {
     if (view.hasFocus) queueMicrotask(() => view.dispatch({ effects: setFocused.of(true) }));
   }
 
+  private syncing = false;
+
+  update(u: ViewUpdate) {
+    // Safety net: focus can change without a focus event (programmatic focus
+    // while the window is in the background). Keep the reveal state in sync.
+    if (u.view.hasFocus !== u.state.field(revealField).focused && !this.syncing) {
+      this.syncing = true;
+      queueMicrotask(() => {
+        this.syncing = false;
+        const focused = this.view.hasFocus;
+        if (this.view.dom.isConnected && focused !== this.view.state.field(revealField).focused)
+          this.view.dispatch({ effects: setFocused.of(focused) });
+      });
+    }
+  }
+
   destroy() {
     const win = this.view.dom.ownerDocument.defaultView ?? window;
     win.removeEventListener("mouseup", this.onUp, true);

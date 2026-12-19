@@ -11,6 +11,8 @@ import { HighlightStyle, syntaxHighlighting } from "@codemirror/language";
 import { markdown, markdownLanguage } from "@codemirror/lang-markdown";
 import { languages } from "@codemirror/language-data";
 import { tags as t } from "@lezer/highlight";
+import { vim } from "@replit/codemirror-vim";
+import { emacs } from "@replit/codemirror-emacs";
 import { livePreview, markdownParserExtensions } from "../../src/lib/editor/live";
 
 const highlight = HighlightStyle.define([
@@ -161,6 +163,7 @@ function bigDocument(lines: number): string {
 const live = new Compartment();
 const wrap = new Compartment();
 const ro = new Compartment();
+const keys = new Compartment();
 const status = document.getElementById("status")!;
 
 const view = new EditorView({
@@ -168,6 +171,8 @@ const view = new EditorView({
   state: EditorState.create({
     doc: SAMPLE,
     extensions: [
+      keys.of([]),
+      EditorState.allowMultipleSelections.of(true),
       history(),
       drawSelection(),
       rectangularSelection(),
@@ -219,4 +224,9 @@ document.getElementById("sample")!.onclick = () => {
 };
 (document.getElementById("ro") as HTMLInputElement).onchange = (e) => {
   view.dispatch({ effects: ro.reconfigure((e.target as HTMLInputElement).checked ? EditorState.readOnly.of(true) : []) });
+};
+(document.getElementById("keys") as HTMLSelectElement).onchange = (e) => {
+  const v = (e.target as HTMLSelectElement).value;
+  view.dispatch({ effects: keys.reconfigure(v === "vim" ? vim() : v === "emacs" ? emacs() : []) });
+  view.focus();
 };
