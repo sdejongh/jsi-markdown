@@ -129,13 +129,14 @@ export default {
   "outline.noDocument": "Open a document to see its outline.",
 
   // Search panel
-  "search.placeholder": "Search in files",
+  "search.placeholder": "Search",
   "search.matchCase": "Match case",
   "search.wholeWord": "Match whole word",
   "search.regex": "Use regular expression",
   "search.searching": "Searching…",
   "search.noResults": "No results.",
   "search.summary": "{count} results in {files} files",
+  "search.summaryOne": "{count} results in 1 file",
   "search.truncated": "limit reached",
   "search.clear": "Clear",
   "search.results": "Search results",

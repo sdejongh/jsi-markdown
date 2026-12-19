@@ -263,8 +263,6 @@
     white-space: nowrap;
     color: var(--color-text-faint);
     font-size: var(--font-size-sm);
-    direction: rtl;
-    text-align: left;
   }
   .forget {
     position: absolute;

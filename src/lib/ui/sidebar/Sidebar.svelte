@@ -87,7 +87,7 @@
         onkeydown={(event) => onTabKeydown(event, index)}
       >
         <Icon strokeWidth={1.75} aria-hidden="true" />
-        <span>{panel.label}</span>
+        {#if selected}<span>{panel.label}</span>{/if}
       </button>
     {/each}
   </div>
@@ -140,8 +140,8 @@
     align-items: center;
     justify-content: center;
     gap: 0.375rem;
-    flex: 1;
-    min-width: 0;
+    flex: none;
+    min-width: var(--size-control-sm);
     height: var(--size-control-sm);
     padding: 0 var(--space-2);
     border: 0;
@@ -169,6 +169,8 @@
     background: var(--color-bg-hover);
   }
   .tabs button.selected {
+    flex: 0 1 auto;
+    min-width: 0;
     background: var(--color-bg-active);
     color: var(--color-text);
   }

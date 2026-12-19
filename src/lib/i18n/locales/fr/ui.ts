@@ -129,13 +129,14 @@ export default {
   "outline.noDocument": "Ouvrez un document pour afficher son plan.",
 
   // Search panel
-  "search.placeholder": "Rechercher dans les fichiers",
+  "search.placeholder": "Rechercher",
   "search.matchCase": "Respecter la casse",
   "search.wholeWord": "Mot entier",
   "search.regex": "Expression régulière",
   "search.searching": "Recherche…",
   "search.noResults": "Aucun résultat.",
   "search.summary": "{count} résultats dans {files} fichiers",
+  "search.summaryOne": "{count} résultats dans 1 fichier",
   "search.truncated": "limite atteinte",
   "search.clear": "Effacer",
   "search.results": "Résultats de recherche",

@@ -66,7 +66,7 @@
   <div class="token">
     <input
       class="token-value"
-      type={showToken ? "text" : "password"}
+      type={showToken || !settings.value.mcp.token ? "text" : "password"}
       readonly
       value={settings.value.mcp.token || t("ui.mcp.tokenNone")}
       aria-label={t("ui.mcp.token")}
@@ -161,6 +161,7 @@
     background: var(--color-danger);
   }
   .token {
+    flex: 1;
     display: flex;
     align-items: center;
     gap: 2px;

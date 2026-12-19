@@ -8,6 +8,7 @@
   import { platform } from "../../platform";
   import {
     ChevronRight,
+    ChevronsDownUp,
     Copy,
     ExternalLink,
     File,
@@ -230,7 +231,7 @@
       <IconButton icon={FilePlus} size="sm" label={t("ui.files.newFile")} onclick={() => newFile(rows[focusedIndex]?.node ?? null)} />
       <IconButton icon={FolderPlus} size="sm" label={t("ui.files.newFolder")} onclick={() => newFolder(rows[focusedIndex]?.node ?? null)} />
       <IconButton icon={RefreshCw} size="sm" label={t("ui.files.refresh")} onclick={() => workspace.refresh()} />
-      <IconButton icon={ChevronRight} size="sm" class="collapse-all" label={t("ui.files.collapseAll")} onclick={collapseAll} />
+      <IconButton icon={ChevronsDownUp} size="sm" label={t("ui.files.collapseAll")} onclick={collapseAll} />
     </div>
   </div>
   <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
@@ -337,9 +338,6 @@
   }
   .tools {
     display: flex;
-  }
-  .tools :global(.collapse-all svg) {
-    transform: rotate(-90deg);
   }
   .tree {
     flex: 1;

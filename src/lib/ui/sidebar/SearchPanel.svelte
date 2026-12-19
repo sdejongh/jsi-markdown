@@ -40,9 +40,12 @@
   const folder = $derived(workspace.folder);
   const total = $derived(search.results.reduce((sum, file) => sum + file.matches.length, 0));
 
+  // Focus the query when the user opens the panel, but not when it is restored at startup.
+  const STARTUP_MS = 2500;
   $effect(() => {
-    input?.focus();
-    input?.select();
+    if (!input || performance.now() < STARTUP_MS) return;
+    input.focus();
+    input.select();
   });
 
   function schedule() {
@@ -184,7 +187,7 @@
         {#if total === 0}
           {t("ui.search.noResults")}
         {:else}
-          {t("ui.search.summary", { count: total.toLocaleString(getLocale()), files: search.results.length })}
+          {t(search.results.length === 1 ? "ui.search.summaryOne" : "ui.search.summary", { count: total.toLocaleString(getLocale()), files: search.results.length })}
           {#if total >= MAX_RESULTS}<span class="dim">· {t("ui.search.truncated")}</span>{/if}
         {/if}
       {/if}
