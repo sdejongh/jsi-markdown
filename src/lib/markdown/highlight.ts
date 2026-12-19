@@ -4,6 +4,7 @@
  * Auto-detection is never used.
  */
 import hljs from "highlight.js/lib/core";
+import { sanitizeHtml } from "./sanitize";
 import bash from "highlight.js/lib/languages/bash";
 import css from "highlight.js/lib/languages/css";
 import diff from "highlight.js/lib/languages/diff";
@@ -97,7 +98,8 @@ export function highlightCode(code: string, lang: string): string | null {
   if (hit !== undefined) return hit;
   let html: string;
   try {
-    html = hljs.highlight(code, { language: name, ignoreIllegals: true }).value;
+    // Sanitised once, when it enters the cache.
+    html = sanitizeHtml(hljs.highlight(code, { language: name, ignoreIllegals: true }).value);
   } catch {
     return null;
   }

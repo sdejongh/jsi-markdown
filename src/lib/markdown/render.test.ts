@@ -215,6 +215,36 @@ describe("headings, slugs and outline", () => {
   });
 });
 
+describe("outline equals the renderer outline", () => {
+  const cases: [string, string][] = [
+    ["thematic break before setext", "---\nTitle\n===\n\ntext\n"],
+    ["thematic break variants", "***\n\n___\n\n- - -\n\n# After\n"],
+    ["heading in list item", "- item\n  # not top level\n\n# Real\n"],
+    ["heading in nested list", "1. one\n   - two\n     # nested\n\n## Real\n"],
+    ["heading in html block", "<div>\n# inside\n</div>\n\n# Outside\n"],
+    ["heading in html comment", "<!--\n# hidden\n-->\n\n# Shown\n"],
+    ["heading in math block", "$$\n# x\n===\n$$\n\n# Shown\n"],
+    ["heading in blockquote", "> # quoted\n\n# Top\n"],
+    ["heading in fenced code in list", "- a\n  ```\n  # code\n  ```\n\n# Top\n"],
+    ["indented code", "    # code\n\n# Top\n"],
+    ["setext after list", "- a\n\nTitle\n---\n"],
+    ["multi-line setext", "line one\nline two\n===\n"],
+    ["duplicate slugs everywhere", "# A\n\n## A\n\nA\n=\n\n# a\n"],
+    ["tilde fence containing backtick fence", "~~~\n```\n# x\n~~~\n\n# Top\n"],
+    ["unclosed fence", "# Top\n\n```\n# inside\n"],
+    ["unclosed math", "$$\n# kept\n"],
+    ["emphasis and links in headings", "# **Bold** _it_ [link](u) `code` <b>x</b>\n\n## snake_case_name\n"],
+    ["emoji and unicode", "# Ünïcödé 😄 title\n\n## 日本語 見出し\n"],
+    ["crlf", "# One\r\n\r\n## Two\r\n"],
+  ];
+  for (const [name, source] of cases) {
+    it(name, async () => {
+      const rendered = await renderMarkdown(source, { sourceMap: true, toc: false });
+      expect(extractOutline(source)).toEqual(rendered.outline);
+    });
+  }
+});
+
 describe("front matter", () => {
   it("is parsed, returned and not rendered", async () => {
     const r = await renderMarkdown("---\ntitle: T\ntags: [a, b]\n---\n\nBody\n", { sourceMap: true });

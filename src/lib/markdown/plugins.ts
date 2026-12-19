@@ -3,6 +3,7 @@ import type { MarkdownIt, StateBlock, StateCore, Token } from "markdown-it";
 import type { OutlineItem } from "../core/types";
 import { detectFrontMatter } from "./frontmatter";
 import { escapeHtml, trust } from "./html";
+import { sanitizeHtml } from "./sanitize";
 import { highlightCode } from "./highlight";
 import { renderTex, type MathOutput } from "./math";
 import { Slugger, stripInline } from "./slug";
@@ -22,8 +23,14 @@ export interface RenderEnv {
   [key: string | symbol]: unknown;
 }
 
+function randomNonce(): string {
+  const bytes = new Uint8Array(8);
+  crypto.getRandomValues(bytes);
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
 export function newEnv(): RenderEnv {
-  return { trusted: [], trustNonce: Math.random().toString(36).slice(2, 10), outline: [], frontMatterYaml: null, firstH1: null };
+  return { trusted: [], trustNonce: randomNonce(), outline: [], frontMatterYaml: null, firstH1: null };
 }
 
 // --- Front matter -------------------------------------------------------------
@@ -203,6 +210,13 @@ export function fencePlugin(md: MarkdownIt, options: FenceOptions): void {
   };
 }
 
+const iconCache = new Map<string, string>();
+function safeIcon(icon: string): string {
+  let html = iconCache.get(icon);
+  if (html === undefined) iconCache.set(icon, (html = sanitizeHtml(icon)));
+  return html;
+}
+
 /** Renders `github-alerts` tokens (replaces the plugin's own renderer): trusted icon, `data-line`. */
 export function alertRender(md: MarkdownIt): void {
   md.renderer.rules.alert_open = (tokens, idx, _opts, env) => {
@@ -210,6 +224,6 @@ export function alertRender(md: MarkdownIt): void {
     const { title, type, icon } = token.meta as { title: string; type: string; icon: string };
     const line = token.attrGet("data-line");
     const lineAttr = line === null ? "" : ` data-line="${line}"`;
-    return `<div class="markdown-alert markdown-alert-${escapeHtml(type)}"${lineAttr}><p class="markdown-alert-title">${icon ? trust(env, icon) : ""}${escapeHtml(title)}</p>`;
+    return `<div class="markdown-alert markdown-alert-${escapeHtml(type)}"${lineAttr}><p class="markdown-alert-title">${icon ? trust(env, safeIcon(icon)) : ""}${escapeHtml(title)}</p>`;
   };
 }

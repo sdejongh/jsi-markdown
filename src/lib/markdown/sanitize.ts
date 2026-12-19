@@ -16,16 +16,16 @@ const ALLOWED_URI = /^(?:(?:https?|mailto|tel|asset):|[^a-z]|[a-z+.-]+(?:[^a-z+.
 
 const FORBID_TAGS = [
   "script", "style", "iframe", "frame", "frameset", "object", "embed", "applet", "form", "base", "meta", "link",
-  "button", "select", "option", "optgroup", "textarea", "noscript", "template", "dialog", "portal", "slot",
+  "button", "select", "option", "optgroup", "textarea", "noscript", "template", "dialog", "portal", "slot", "map", "area",
 ];
-const FORBID_ATTR = ["srcset", "formaction", "action", "srcdoc", "ping", "http-equiv", "autofocus", "popover", "popovertarget"];
+const FORBID_ATTR = ["usemap", "srcset", "formaction", "action", "srcdoc", "ping", "http-equiv", "autofocus", "popover", "popovertarget"];
 
 const STYLE_PROPERTIES = new Set([
   "color", "background-color", "text-align", "vertical-align", "width", "height", "min-width", "min-height",
   "max-width", "max-height", "top", "bottom", "left", "right", "margin", "margin-top", "margin-right",
   "margin-bottom", "margin-left", "padding", "padding-top", "padding-right", "padding-bottom", "padding-left",
   "border-width", "border-style", "border-color", "border-top-width", "border-bottom-width", "border-left-width",
-  "border-right-width", "border-bottom-style", "font-size", "font-weight", "font-style", "text-decoration",
+  "border-right-width", "border-bottom-style", "border-right-style", "border-top-style", "border-left-style", "border-top-width", "border-top-color", "border-bottom-color", "border-left-color", "border-right-color", "vertical-align", "font-size", "font-weight", "font-style", "text-decoration",
   "line-height", "white-space", "float", "clear",
 ]);
 const SAFE_STYLE_VALUE = /^[\w\s.#%(),+/*-]+$/;

@@ -65,7 +65,8 @@
     const dir = docPath ? dirname(docPath) : null;
     return (url: string, kind: "image" | "link"): string => {
       if (kind !== "image" || !dir) return url;
-      if (/^[a-z][a-z0-9+.-]*:/i.test(url) || url.startsWith("//") || url.startsWith("#")) return url;
+      // Two or more letters before the colon: a URL scheme (`C:/img.png` is a Windows path).
+      if (/^[a-z][a-z0-9+.-]+:/i.test(url) || url.startsWith("//") || url.startsWith("#")) return url;
       let relative = url.replace(/[?#].*$/, "");
       try {
         relative = decodeURIComponent(relative);
@@ -96,7 +97,6 @@
       return;
     }
     if (mySeq !== seq || !article || documents.activeId !== docId) return; // stale
-    lastRenderMs = performance.now() - started;
 
     muteScroll = true;
     const first = renderedDocId !== docId;
@@ -109,11 +109,14 @@
           from.getAttribute("data-rendered") &&
           from.getAttribute("data-source") === to.getAttribute("data-source")
         ) {
+          const line = to.getAttribute("data-line");
+          if (line !== null) from.setAttribute("data-line", line); // the diagram may have moved in the source
           return false;
         }
         return true;
       },
     });
+    lastRenderMs = performance.now() - started; // parse + sanitise + DOM patch
     renderedDocId = docId;
     anchors = null;
     if (first && root) root.scrollTop = savedScroll.get(docId) ?? 0;
@@ -232,7 +235,7 @@
       platform().openExternal(href).catch((error) => console.error("[preview] cannot open link", error));
       return;
     }
-    if (/^[a-z][a-z0-9+.-]*:/i.test(href) || href.startsWith("//") || !doc?.path) return;
+    if (/^[a-z][a-z0-9+.-]+:/i.test(href) || href.startsWith("//") || !doc?.path) return;
     let relative = href.replace(/[?#].*$/, "");
     try {
       relative = decodeURIComponent(relative);

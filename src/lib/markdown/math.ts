@@ -4,6 +4,7 @@
  */
 import type { MarkdownIt, StateBlock, StateInline } from "markdown-it";
 import { escapeHtml, trust } from "./html";
+import { sanitizeHtml } from "./sanitize";
 
 type KaTeX = typeof import("katex").default;
 export type MathOutput = "html" | "mathml" | "htmlAndMathml";
@@ -32,7 +33,7 @@ const cache = new Map<string, string>();
 
 /** Render TeX to an HTML string. Never throws. */
 export function renderTex(tex: string, displayMode: boolean, output: MathOutput): string {
-  if (!katex) return `<code class="math-error">${escapeHtml(tex)}</code>`;
+  if (!katex) return `<code class="math-error">${escapeHtml(tex)}</code>`; // (not cached: KaTeX may load later)
   const key = `${displayMode ? "d" : "i"}${output}\u0000${tex}`;
   const hit = cache.get(key);
   if (hit !== undefined) return hit;
@@ -49,6 +50,8 @@ export function renderTex(tex: string, displayMode: boolean, output: MathOutput)
   } catch (error) {
     html = `<span class="math-error" title="${escapeHtml(String(error))}">${escapeHtml(tex)}</span>`;
   }
+  // Every fragment is sanitised exactly once, when it enters the cache.
+  html = sanitizeHtml(html);
   if (cache.size > 500) cache.delete(cache.keys().next().value as string);
   cache.set(key, html);
   return html;

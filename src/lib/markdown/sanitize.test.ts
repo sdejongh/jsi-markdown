@@ -66,6 +66,7 @@ const VECTORS: [string, string][] = [
   ["mXSS style comment", "<style><!--</style><img src=x onerror=alert(1)>-->"],
   ["mXSS math/style", '<math><mi><style><img src=x onerror=alert(1)></style></mi></math>'],
   ["nested svg/math", '<svg></p><style><a id="</style><img src=x onerror=alert(1)>">'],
+  ["image map area", '<img src="a.png" usemap="#m"><map name="m"><area shape="rect" coords="0,0,99,99" href="https://evil.example"></map>'],
   ["srcset", '<img srcset="javascript:alert(1) 1x">'],
   ["event handler uppercase", '<IMG SRC=x ONERROR="alert(1)">'],
   ["body onload", '<body onload="alert(1)">x</body>'],
@@ -95,6 +96,27 @@ describe("sanitisation", () => {
     const { root } = await render('<i data-jsi-trust="0"></i><i data-jsi-trust="99"></i> <script>1</script>\n\n```nolang\n<i data-jsi-trust="0"></i>\n```');
     expect(root.querySelector("script")).toBeNull();
     expect(root.querySelectorAll("[data-jsi-trust]")).toHaveLength(0);
+  });
+
+  it("keeps the inline styles KaTeX needs (nothing dropped by the style filter)", async () => {
+    const exprs = [
+      "\\frac{a}{b}", "\\sqrt{x^2+1}", "\\sqrt[3]{x}", "\\colorbox{yellow}{x}", "\\textcolor{red}{x}", "\\color{blue} y",
+      "\\boxed{x}", "\\cancel{x}", "\\rule{2em}{1em}", "\\overbrace{a+b}^{n}", "\\underline{x}", "\\begin{pmatrix}a&b\\\\c&d\\end{pmatrix}",
+      "\\begin{array}{c|c}a&b\\\\\\hline c&d\\end{array}", "\\sum_{i=0}^{n} i", "\\left( \\frac{1}{2} \\right)", "\\hspace{1em}x", "\\mathbb{R}",
+    ];
+    const katex = (await import("katex")).default;
+    for (const expr of exprs) {
+      const original = document.createElement("div");
+      original.innerHTML = katex.renderToString(expr, { throwOnError: false, output: "htmlAndMathml", displayMode: true, strict: "ignore" });
+      const kept = document.createElement("div");
+      kept.innerHTML = (await renderMarkdown(`$$${expr}$$`)).html;
+      const count = (root: HTMLElement) => root.querySelectorAll("[style]").length;
+      const declarations = (root: HTMLElement) =>
+        [...root.querySelectorAll("[style]")].flatMap((el) => (el.getAttribute("style") ?? "").split(";").filter(Boolean)).length;
+      expect(count(kept), expr).toBe(count(original));
+      expect(declarations(kept), expr).toBe(declarations(original));
+      expect(kept.querySelectorAll("svg, path").length, expr).toBe(original.querySelectorAll("svg, path").length);
+    }
   });
 
   it("keeps KaTeX markup (HTML + MathML)", async () => {
