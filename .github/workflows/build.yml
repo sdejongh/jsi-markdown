@@ -1,0 +1,208 @@
+# CI for JSI Markdown (Tauri 2 + Svelte 5, package manager: bun).
+#
+# Jobs:
+#   check   - Linux only: type checks, unit tests, frontend build, Rust tests and clippy.
+#             Runs on every trigger, including pull requests.
+#   bundle  - Linux x86_64 (ubuntu-22.04), Windows x86_64, macOS universal.
+#             Builds installers and portable binaries. Skipped on pull requests.
+#   release - Tag pushes only (v*). Attaches every bundle to a DRAFT GitHub release.
+#
+# Secrets: only the default GITHUB_TOKEN is used.
+#
+# Code signing is intentionally NOT configured. When certificates exist, add them as
+# repository secrets and pass them to the "bundle" job env, for example:
+#   macOS:   APPLE_CERTIFICATE, APPLE_CERTIFICATE_PASSWORD, APPLE_SIGNING_IDENTITY,
+#            APPLE_ID, APPLE_PASSWORD, APPLE_TEAM_ID   (notarization)
+#   Windows: a code-signing certificate or Azure Trusted Signing settings
+#   Updater: TAURI_SIGNING_PRIVATE_KEY, TAURI_SIGNING_PRIVATE_KEY_PASSWORD
+# See https://tauri.app/distribute/sign/ for the exact variable names.
+
+name: build
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: check (Linux)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Install Linux system dependencies (Tauri 2)
+        # Package list from https://tauri.app/start/prerequisites/ (Debian/Ubuntu)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libwebkit2gtk-4.1-dev \
+            build-essential \
+            curl \
+            wget \
+            file \
+            libxdo-dev \
+            libssl-dev \
+            libayatana-appindicator3-dev \
+            librsvg2-dev
+
+      - name: Setup bun
+        uses: oven-sh/setup-bun@v2.2.0
+
+      - name: Setup Rust (stable)
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+
+      - name: Rust cache
+        uses: Swatinem/rust-cache@v2.9.3
+        with:
+          workspaces: src-tauri
+          cache-on-failure: true
+
+      - name: Install JS dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Type check (svelte-check)
+        run: bun run check
+
+      - name: Unit tests (vitest)
+        run: bun run test
+
+      - name: Frontend build
+        run: bun run build
+
+      - name: Rust tests
+        working-directory: src-tauri
+        run: cargo test
+
+      - name: Rust clippy
+        working-directory: src-tauri
+        run: cargo clippy --all-targets
+
+  bundle:
+    name: bundle (${{ matrix.name }})
+    if: github.event_name != 'pull_request'
+    needs: check
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: linux
+            os: ubuntu-22.04 # oldest supported runner, for glibc compatibility of the AppImage/deb/rpm
+            build_args: ""
+          - name: windows
+            os: windows-latest
+            build_args: ""
+          - name: macos
+            os: macos-latest
+            build_args: "--target universal-apple-darwin"
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Install Linux system dependencies (Tauri 2)
+        if: matrix.name == 'linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libwebkit2gtk-4.1-dev \
+            build-essential \
+            curl \
+            wget \
+            file \
+            libxdo-dev \
+            libssl-dev \
+            libayatana-appindicator3-dev \
+            librsvg2-dev
+
+      - name: Setup bun
+        uses: oven-sh/setup-bun@v2.2.0
+
+      - name: Setup Rust (stable)
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Add Apple Rust targets (universal build)
+        if: matrix.name == 'macos'
+        run: rustup target add aarch64-apple-darwin x86_64-apple-darwin
+
+      - name: Rust cache
+        uses: Swatinem/rust-cache@v2.9.3
+        with:
+          workspaces: src-tauri
+          key: ${{ matrix.name }}
+          cache-on-failure: true
+
+      - name: Install JS dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Build bundles
+        run: bun tauri build ${{ matrix.build_args }}
+
+      # Output locations (tauri.conf.json bundle.targets: appimage, deb, rpm, nsis, app, dmg).
+      # The portable Windows build is the plain release executable (no installer).
+      # The portable Linux build is the AppImage.
+
+      - name: Upload Linux bundles and portable AppImage
+        if: matrix.name == 'linux'
+        uses: actions/upload-artifact@v7
+        with:
+          name: bundle-linux
+          if-no-files-found: error
+          path: |
+            src-tauri/target/release/bundle/appimage/*.AppImage
+            src-tauri/target/release/bundle/deb/*.deb
+            src-tauri/target/release/bundle/rpm/*.rpm
+
+      - name: Upload Windows installer and portable executable
+        if: matrix.name == 'windows'
+        uses: actions/upload-artifact@v7
+        with:
+          name: bundle-windows
+          if-no-files-found: error
+          path: |
+            src-tauri/target/release/bundle/nsis/*-setup.exe
+            src-tauri/target/release/jsi-markdown.exe
+
+      - name: Upload macOS dmg
+        if: matrix.name == 'macos'
+        uses: actions/upload-artifact@v7
+        with:
+          name: bundle-macos
+          if-no-files-found: error
+          path: |
+            src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg
+
+  release:
+    name: draft release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: bundle
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # required to create the draft release and upload assets
+    steps:
+      - name: Download all bundles
+        uses: actions/download-artifact@v8.0.2
+        with:
+          pattern: bundle-*
+          merge-multiple: true
+          path: release-assets
+
+      - name: Create draft release and attach files
+        uses: softprops/action-gh-release@v3.0.6
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        with:
+          tag_name: ${{ github.ref_name }}
+          draft: true
+          fail_on_unmatched_files: true
+          files: release-assets/*
