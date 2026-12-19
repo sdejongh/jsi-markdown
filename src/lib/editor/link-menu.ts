@@ -156,6 +156,28 @@ async function remove(view: EditorView, link: LinkAt, target: LinkTarget | null)
   }
 }
 
+/**
+ * The image whose preview is shown below the line ending at `pos` (live mode shows one
+ * while the source of an image is being edited): the image the caret is in, else the
+ * last one of the line.
+ */
+export function imageOnLine(state: EditorState, pos: number): LinkAt | null {
+  const line = state.doc.lineAt(pos);
+  const tree = ensureSyntaxTree(state, line.to, 100) ?? syntaxTree(state);
+  const images: LinkAt[] = [];
+  tree.iterate({
+    from: line.from,
+    to: line.to,
+    enter(node) {
+      if (node.name !== "Image") return;
+      const image = linkAt(state, node.from + 1);
+      if (image?.kind === "image" && image.from === node.from) images.push(image);
+    },
+  });
+  const head = state.selection.main.head;
+  return images.find((image) => image.from <= head && head <= image.to) ?? images.at(-1) ?? null;
+}
+
 /** Position under the pointer, including inside a rendered live-mode widget. */
 function positionAt(view: EditorView, event: MouseEvent): number | null {
   const pos = view.posAtCoords({ x: event.clientX, y: event.clientY });
@@ -173,10 +195,18 @@ function positionAt(view: EditorView, event: MouseEvent): number | null {
 export function linkContextMenu(openLink: (href: string) => void) {
   return EditorView.domEventHandlers({
     contextmenu(event, view) {
-      // A selection keeps the default menu (copy, cut...).
-      if (!view.state.selection.main.empty) return false;
-      const pos = positionAt(view, event);
-      const link = pos === null ? null : linkAt(view.state, pos);
+      const element = event.target instanceof Element ? event.target : null;
+      const picture = element?.closest(".cm-lp-image") ?? null;
+      // On text, a selection keeps the default menu (copy, cut...). A picture always gets its own.
+      if (!picture && !view.state.selection.main.empty) return false;
+      let link: LinkAt | null;
+      if (picture?.classList.contains("cm-lp-image-block") && view.contentDOM.contains(picture)) {
+        // Preview shown below the line while the source of the image is being edited.
+        link = imageOnLine(view.state, view.posAtDOM(picture));
+      } else {
+        const pos = positionAt(view, event);
+        link = pos === null ? null : linkAt(view.state, pos);
+      }
       if (!link) return false;
 
       const docPath = documents.active?.path ?? null;

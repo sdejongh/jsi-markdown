@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { EditorState } from "@codemirror/state";
 import { editor } from "./controller";
 import { buildExtensions, defaultEditorConfig } from "./extensions";
-import { canCopyLocally, linkAt, removalChange } from "./link-menu";
+import { canCopyLocally, imageOnLine, linkAt, removalChange } from "./link-menu";
 
 function stateOf(doc: string): EditorState {
   return EditorState.create({ doc, extensions: buildExtensions(editor.slots, defaultEditorConfig, { live: {}, extra: [] }) });
@@ -91,5 +91,25 @@ describe("canCopyLocally", () => {
     // Only image files are copied, whatever the syntax claims.
     expect(canCopyLocally(image, { kind: "local", path: "/home/me/.ssh/id_rsa", inside: false })).toBe(false);
     expect(canCopyLocally(link, { kind: "local", path: "/docs/report.pdf", inside: false })).toBe(false);
+  });
+});
+
+describe("imageOnLine", () => {
+  const doc = "Text\n\nSee ![one](a.png) and ![two](b.png) here.\n\nNo image here.\n";
+
+  it("returns the image the caret is in", () => {
+    const caret = doc.indexOf("a.png");
+    const state = EditorState.create({
+      doc,
+      selection: { anchor: caret },
+      extensions: buildExtensions(editor.slots, defaultEditorConfig, { live: {}, extra: [] }),
+    });
+    expect(imageOnLine(state, state.doc.lineAt(caret).to)).toMatchObject({ kind: "image", href: "a.png" });
+  });
+
+  it("falls back to the last image of the line, and to null without one", () => {
+    const state = stateOf(doc);
+    expect(imageOnLine(state, state.doc.lineAt(doc.indexOf("a.png")).to)).toMatchObject({ href: "b.png" });
+    expect(imageOnLine(state, doc.indexOf("No image"))).toBeNull();
   });
 });

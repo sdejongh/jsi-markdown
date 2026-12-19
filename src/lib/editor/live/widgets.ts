@@ -144,8 +144,9 @@ export class ImagePreviewWidget extends WidgetType {
     const h = imageHeight(this.src);
     return h > 0 ? h + 12 : 120;
   }
-  ignoreEvent() {
-    return true;
+  ignoreEvent(e: Event) {
+    // The editor handles the right click (image menu); everything else stays with the preview.
+    return e.type !== "contextmenu";
   }
 }
 
