@@ -250,8 +250,8 @@ pub fn background_css(print_background: bool) -> &'static str {
     }
 }
 
-/// Insert our `<meta>` CSP and background `<style>` at the start of `<head>` (or right
-/// after the doctype when there is no explicit head) and prefix a UTF-8 BOM so the file is
+/// Insert our `<meta>` CSP and background `<style>` right after the doctype (see
+/// [`head_insert_position`]) and prefix a UTF-8 BOM so the file is
 /// decoded as UTF-8 whatever its `<meta charset>` says.
 pub fn prepare_html(html: &str, print_background: bool) -> String {
     let injected = format!(
@@ -267,31 +267,18 @@ pub fn prepare_html(html: &str, print_background: bool) -> String {
     out
 }
 
-/// Byte offset just after the `<head ...>` start tag, else just after the doctype, else 0.
+/// Byte offset just after the doctype, else 0. Injecting there (rather than inside an
+/// explicit `<head>`) puts our tags before anything the document contains, including a
+/// script misplaced before `<head>`: the HTML parser opens the implied `<html>`/`<head>`
+/// for our `<meta>`, later merges the document's `<html>` attributes and ignores its
+/// redundant `<head>` tag, and the rest of the head content still lands in the head.
 fn head_insert_position(html: &str) -> usize {
     let lower = html.to_ascii_lowercase();
-    let bytes = lower.as_bytes();
-    let mut from = 0;
-    while let Some(i) = lower[from..].find("<head") {
-        let start = from + i;
-        let after = start + "<head".len();
-        match bytes.get(after) {
-            Some(b'>') => return after + 1,
-            Some(c) if c.is_ascii_whitespace() || *c == b'/' => {
-                if let Some(end) = lower[after..].find('>') {
-                    return after + end + 1;
-                }
-                break;
-            }
-            _ => from = after, // `<header>` and friends
-        }
-    }
-    let trimmed = lower.trim_start_matches('\u{feff}');
-    let offset = lower.len() - trimmed.len();
-    if trimmed.trim_start().starts_with("<!doctype") {
-        let lead = trimmed.len() - trimmed.trim_start().len();
-        if let Some(end) = lower[offset + lead..].find('>') {
-            return offset + lead + end + 1;
+    let trimmed = lower.trim_start_matches('\u{feff}').trim_start();
+    let lead = lower.len() - trimmed.len();
+    if trimmed.starts_with("<!doctype") {
+        if let Some(end) = trimmed.find('>') {
+            return lead + end + 1;
         }
     }
     0
@@ -435,25 +422,20 @@ mod tests {
     }
 
     #[test]
-    fn html_injection_goes_into_the_head() {
-        let out = prepare_html("<!DOCTYPE html><html><head><title>x</title></head><body></body></html>", true);
-        assert!(out.starts_with('\u{feff}'));
-        let head = out.find("<head>").unwrap();
-        let csp = out.find("Content-Security-Policy").unwrap();
-        assert!(csp > head && csp < out.find("<title>").unwrap());
+    fn html_injection_comes_first() {
+        let html = "<!DOCTYPE html><html lang=\"fr\"><script>x</script><head><title>x</title></head></html>";
+        let out = prepare_html(html, true);
+        assert!(out.starts_with("\u{feff}<!DOCTYPE html><meta http-equiv=\"Content-Security-Policy\""));
+        assert!(out.find("<style>").unwrap() < out.find("<script>").unwrap());
+        assert!(out.ends_with(&html["<!DOCTYPE html>".len()..]));
         assert!(out.contains("print-color-adjust:exact"));
 
-        let out = prepare_html("<html><HEAD lang=\"x\"><title>x</title>", false);
-        assert!(out.find("<meta").unwrap() > out.find("<HEAD").unwrap());
+        let out = prepare_html("  <!doctype html>\n<p>x</p>", false);
+        assert!(out.find("<meta").unwrap() > out.find("<!doctype html>").unwrap());
         assert!(out.contains("print-color-adjust:economy"));
 
-        // `<header>` is not `<head>`: falls back to after the doctype.
-        let out = prepare_html("<!doctype html>\n<header>h</header>", true);
-        assert!(out.find("<meta").unwrap() > out.find("<!doctype html>").unwrap());
-        assert!(out.find("<meta").unwrap() < out.find("<header>").unwrap());
-
-        // No doctype, no head: at the very start (after the BOM).
-        let out = prepare_html("<p>hi</p>", true);
+        // No doctype: at the very start (after the BOM).
+        let out = prepare_html("<html><head></head><p>hi</p>", true);
         assert!(out.trim_start_matches('\u{feff}').starts_with("<meta"));
     }
 

@@ -10,9 +10,12 @@
 //! 3. A hidden, undecorated, task-bar-less helper window labelled `pdf-export-<n>` is
 //!    created on `about:blank`; its page scripts are disabled natively (Linux, Windows),
 //!    then it navigates to the `file://` URL of that document. It cannot navigate
-//!    anywhere else nor open windows. Being a `file://` page it is a *remote* origin for
-//!    Tauri, and no capability names its label, so every IPC call from it is rejected
-//!    by the ACL (app commands included).
+//!    anywhere else nor open windows. Being a `file://` page it is not a local origin for
+//!    Tauri (the custom-protocol IPC rejects its `null` origin; the postMessage fallback
+//!    goes through the ACL, which requires a capability for non-local origins, and no
+//!    capability names `pdf-export-*`). Do NOT serve it from a custom URI scheme: Tauri
+//!    treats every registered scheme as local, and without an app ACL manifest
+//!    (`build.rs`) local origins may call every app command.
 //! 4. Once the page has loaded, a host-evaluated script waits for every image (lazy
 //!    images are made eager) and for `document.fonts.ready`; the host polls it.
 //! 5. The native print engine prints the page silently to a partial file next to the
@@ -32,23 +35,37 @@
 //! (paper size, orientation, the four margins). Therefore the document:
 //!
 //! - must NOT contain any `@page` rule (no `size`, no `margin`, not even
-//!   `@page { margin: 0 }`). Chromium (Windows) applies `@page` margins and sizes over
-//!   the print settings, WebKit (Linux, macOS) ignores them: any `@page` rule makes the
-//!   output differ between platforms.
+//!   `@page { margin: 0 }`). Measured on WebKitGTK: the sheet size and margins stay those
+//!   of the options, but `@page { size: A3 landscape; margin: 0 }` made WebKit lay the
+//!   content out for the larger page and scale it down (13 pages became 10, smaller
+//!   text). Chromium (Windows) is documented to let `@page` override the print
+//!   settings' size and margins (not verified here). Either way it breaks the options.
 //! - should not add its own page-sized padding on `html`/`body`: the margins are already
 //!   applied. Keep `body { margin: 0 }` and let the content flow at the full printable
 //!   width (`max-width: none` for the themed container in print).
+//! - must constrain its width: nothing may be wider than the printable width. Measured
+//!   on WebKitGTK: overflowing content is CLIPPED at the right margin, never shrunk
+//!   (a 1400 px SVG, a long `<pre>` line and a 25-column table were all cut). Use
+//!   `img, svg, video { max-width: 100%; height: auto }`,
+//!   `pre { white-space: pre-wrap; overflow-wrap: anywhere }`,
+//!   `table { width: 100%; table-layout: auto } td, th { overflow-wrap: anywhere }`,
+//!   `.katex-display { overflow: visible }` and long URLs `overflow-wrap: anywhere`.
+//!   (macOS uses "fit to width" pagination and might shrink instead: do not rely on it.)
 //! - MAY use page-break rules: `break-before/after: page`, `break-inside: avoid`
 //!   (and the legacy `page-break-*` aliases for older WebKit). Recommended:
 //!   `pre, table, figure, img, svg, blockquote, .katex-display { break-inside: avoid }`,
 //!   `h1, h2, h3, h4 { break-after: avoid }`.
 //!
 //! **Backgrounds are owned by `printBackground`.** An injected `!important` rule sets
-//! `print-color-adjust` to `exact` (backgrounds printed) or `economy` (backgrounds and
-//! background colours dropped) on every element, and the native setting is set to match.
-//! Do not try to force either with CSS; there is no need for `print-color-adjust` in the
-//! document. Text colours are always kept. With `printBackground: false`, light-on-dark
-//! themes become unreadable: the export module should use a light theme or warn.
+//! `print-color-adjust` to `exact` (backgrounds printed) or `economy` (CSS background
+//! colours and images dropped) on every element, and the native setting is set to match
+//! where one exists. A `print-color-adjust` rule in the document has no effect (measured:
+//! `exact` in the document with `printBackground: false` still gives no backgrounds; and
+//! `exact` alone, with the native WebKit setting off, does print them, which is what
+//! macOS relies on). Not affected by the option: `<img>` content and SVG `fill`s are
+//! always printed. In economy mode WebKit darkens very light text so it stays visible
+//! (white text on a dropped blue band came out light grey), Chromium may not: with
+//! `printBackground: false` use a light theme (dark text on white).
 //!
 //! **Colours and media.** The document is laid out with `@media print`, and the helper
 //! webview follows the OS colour scheme, so `prefers-color-scheme` may be `dark`: the
@@ -56,14 +73,18 @@
 //!
 //! **Self-contained.** Everything must be inline: CSS in `<style>`, fonts as `data:`
 //! URIs in `@font-face` (KaTeX fonts included), diagrams as inline `<svg>`, images as
-//! `data:` URIs (preferred) or absolute `file://` URLs. Do NOT use `asset:` /
-//! `http://asset.localhost` URLs (`convertFileSrc`) and do not rely on relative URLs: the
-//! document lives in a temp folder, and `<base>` is blocked by the injected CSP. Remote
+//! `data:` URIs (preferred) or absolute `file://` URLs (verified on Linux; a sandboxed
+//! macOS build could not read files outside the temp folder, so prefer `data:`).
+//! Do NOT use `asset:` / `http://asset.localhost` URLs (`convertFileSrc`) and do not
+//! rely on relative URLs: the document lives in a temp folder, and `<base>` is blocked
+//! by the injected CSP. Remote
 //! `https:` images load but delay the export and fail it if the network hangs past the
 //! timeout. Do not use `loading="lazy"` (it is overridden anyway).
 //!
-//! **No script.** Scripts never run: the CSP `script-src 'none'` is injected and page
-//! scripts are disabled natively. Anything dynamic (Mermaid, KaTeX, highlighting) must
+//! **No script.** Scripts never run: the CSP `script-src 'none'` is injected first thing
+//! after the doctype, and page scripts are disabled natively on Linux and Windows (on
+//! macOS only the CSP applies; verified on WebKitGTK that the CSP alone blocks inline
+//! scripts, event handlers and a script placed before `<head>`). Anything dynamic (Mermaid, KaTeX, highlighting) must
 //! already be rendered to static HTML/SVG. Forms, iframes, objects and embeds are blocked.
 //!
 //! **Encoding.** Any Rust `String` is fine: the file is written as UTF-8 with a BOM.
