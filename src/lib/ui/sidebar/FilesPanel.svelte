@@ -239,11 +239,10 @@
     {#each rows as row, index (row.node.path)}
       {@const node = row.node}
       {@const active = node.path === activePath}
-      {@const openable = node.isDir || canOpen(node)}
       <div
         class="row"
         class:active
-        class:dim={!openable}
+        class:dim={!node.isDir && !isMarkdownPath(node.path)}
         class:md={!node.isDir && isMarkdownPath(node.path)}
         role="treeitem"
         aria-level={row.depth + 1}

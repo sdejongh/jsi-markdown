@@ -141,7 +141,6 @@ export default {
   "search.clear": "Clear",
   "search.results": "Search results",
   "search.line": "Line {line}",
-  "search.invalidRegex": "Invalid regular expression",
   "search.noFolder": "Open a folder to search across its files.",
 
   // Status bar

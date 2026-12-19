@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onDestroy } from "svelte";
+  import { onDestroy, tick } from "svelte";
   import { getCommand, listCommands } from "../../core/commands.svelte";
   import { ask } from "../../core/dialogs";
   import { settings } from "../../core/settings.svelte";
@@ -73,19 +73,27 @@
     window.removeEventListener("keydown", capture, true);
     resume?.();
     resume = null;
+    const command = recording?.command;
     recording = null;
+    // Give the keyboard focus back to the row's "add" button (the recorder buttons are gone).
+    if (command) {
+      void tick().then(() =>
+        document.querySelector<HTMLElement>(`[data-add-shortcut="${CSS.escape(command)}"]`)?.focus(),
+      );
+    }
   }
 
   function capture(event: KeyboardEvent) {
     if (!recording) return;
     // Let Tab move focus to the Save/Cancel buttons before any chord was typed.
     if (event.key === "Tab" && !event.ctrlKey && !event.altKey && !event.metaKey && recording.chords.length === 0) return;
-    // Enter on a focused Save/Cancel button activates it.
-    if ((event.key === "Enter" || event.key === " ") && (event.target as HTMLElement)?.closest?.("[data-recorder-action]")) return;
-    if (event.key === "Escape" && recording.chords.length === 0) {
+    // Bare Enter saves and bare Escape cancels, so the recorder works without a mouse.
+    const bare = !event.ctrlKey && !event.altKey && !event.metaKey && !event.shiftKey;
+    if (bare && (event.key === "Escape" || event.key === "Enter")) {
       event.preventDefault();
       event.stopPropagation();
-      stopRecording();
+      if (event.key === "Enter" && recording.chords.length) saveRecording();
+      else if (event.key === "Escape") stopRecording();
       return;
     }
     const chord = chordFromEvent(event);
@@ -128,7 +136,11 @@
     return command ? t(command.title) : id;
   }
 
-  onDestroy(stopRecording);
+  onDestroy(() => {
+    window.removeEventListener("keydown", capture, true);
+    resume?.();
+    resume = null;
+  });
 </script>
 
 <Row label={t("ui.keys.preset")} description={t("ui.keys.presetHint")} for="set-preset">
@@ -192,7 +204,7 @@
               </button>
             </span>
           {/each}
-          <IconButton icon={Plus} size="sm" label={t("ui.keys.add")} onclick={() => startRecording(entry.id)} />
+          <IconButton icon={Plus} size="sm" label={t("ui.keys.add")} data-add-shortcut={entry.id} onclick={() => startRecording(entry.id)} />
           {#if custom}
             <IconButton icon={RotateCcw} size="sm" label={t("ui.keys.reset")} onclick={() => resetUserKeys(entry.id)} />
           {/if}

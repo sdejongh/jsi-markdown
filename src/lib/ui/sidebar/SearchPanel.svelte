@@ -64,14 +64,6 @@
       search.searchedFor = null;
       return;
     }
-    if (search.regex) {
-      try {
-        new RegExp(query);
-      } catch (error) {
-        search.error = t("ui.search.invalidRegex");
-        return;
-      }
-    }
     const id = ++requestId;
     busy = true;
     try {

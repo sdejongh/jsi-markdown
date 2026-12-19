@@ -3,6 +3,7 @@
   import { onMount } from "svelte";
   import { editorBridge } from "../../core/editor-bridge";
   import { focusableIn } from "./focus";
+  import { modalStack } from "./modal-stack";
 
   /**
    * Modal surface: backdrop, focus trap, Escape to close, focus restoration.
@@ -38,11 +39,13 @@
   let pressedOnBackdrop = false;
 
   onMount(() => {
+    const unregister = modalStack.push(panel);
     const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const initial =
       panel.querySelector<HTMLElement>("[data-autofocus]") ?? focusableIn(panel)[0] ?? panel;
     initial.focus();
     return () => {
+      unregister();
       // Restore focus to where it was, or give it back to the editor.
       queueMicrotask(() => {
         if (document.activeElement && document.activeElement !== document.body) return;
@@ -77,6 +80,16 @@
     }
   }
 </script>
+
+<svelte:window
+  onkeydown={(event) => {
+    // Focus fell out of the dialog (the focused element was removed): keep the keyboard in the topmost modal.
+    if (!panel || modalStack.top() !== panel || panel.contains(document.activeElement)) return;
+    if (document.activeElement && document.activeElement !== document.body) return;
+    panel.focus();
+    onkeydown(event);
+  }}
+/>
 
 <div
   class="backdrop {placement} {layer}"

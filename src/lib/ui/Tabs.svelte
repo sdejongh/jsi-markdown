@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { tick } from "svelte";
+  import { onDestroy, tick } from "svelte";
   import { documents, type Doc } from "../core/documents.svelte";
   import { t } from "../i18n/index.svelte";
   import { Plus, X } from "./icons";
@@ -44,12 +44,21 @@
   function onpointerdown(event: PointerEvent, doc: Doc) {
     if (event.button !== 0 || (event.target as HTMLElement).closest(".close")) return;
     documents.setActive(doc.id);
+    endDrag();
     drag = { id: doc.id, startX: event.clientX, pointerId: event.pointerId, active: false };
-    (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
+    // Window listeners: reordering re-inserts the tab element, which would lose pointer capture.
+    window.addEventListener("pointermove", onpointermove);
+    window.addEventListener("pointerup", endDrag);
+    window.addEventListener("pointercancel", endDrag);
+    window.addEventListener("blur", endDrag);
   }
 
   function onpointermove(event: PointerEvent) {
     if (!drag || event.pointerId !== drag.pointerId) return;
+    if (event.buttons === 0) {
+      endDrag();
+      return;
+    }
     if (!drag.active) {
       if (Math.abs(event.clientX - drag.startX) < 5) return;
       drag.active = true;
@@ -72,11 +81,16 @@
     else if (event.clientX > bounds.right - 24) strip.scrollLeft += 12;
   }
 
-  function onpointerup(event: PointerEvent) {
-    if (!drag || event.pointerId !== drag.pointerId) return;
+  function endDrag() {
+    window.removeEventListener("pointermove", onpointermove);
+    window.removeEventListener("pointerup", endDrag);
+    window.removeEventListener("pointercancel", endDrag);
+    window.removeEventListener("blur", endDrag);
     drag = null;
     draggingId = null;
   }
+
+  onDestroy(endDrag);
 
   function onkeydown(event: KeyboardEvent, index: number) {
     let next = -1;
@@ -130,9 +144,6 @@
         data-doc={doc.id}
         use:tooltip={{ label: tabTitle(doc) }}
         onpointerdown={(event) => onpointerdown(event, doc)}
-        {onpointermove}
-        {onpointerup}
-        onpointercancel={onpointerup}
         onauxclick={(event) => {
           if (event.button === 1) {
             event.preventDefault();

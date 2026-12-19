@@ -48,17 +48,17 @@
   /* Text */
   --color-text: #1a1f2b;
   --color-text-muted: #5b6474;
-  --color-text-faint: #6c7584;
+  --color-text-faint: #626b7a;
   --color-text-disabled: #b3b9c4;
 
   /* Accent and status */
-  --color-accent: #3b6cf6;
-  --color-accent-hover: #2f5de0;
+  --color-accent: #2f62e6;
+  --color-accent-hover: #2853c7;
   --color-accent-contrast: #ffffff;
   --color-accent-subtle: rgba(59, 108, 246, 0.12);
-  --color-danger: #d43d4f;
+  --color-danger: #c63444;
   --color-danger-subtle: rgba(212, 61, 79, 0.12);
-  --color-warning: #b7791f;
+  --color-warning: #9a6412;
   --color-warning-subtle: rgba(183, 121, 31, 0.14);
   --color-success: #1f9d61;
   --color-success-subtle: rgba(31, 157, 97, 0.14);
@@ -144,7 +144,7 @@
 
   --color-text: #e6e8ec;
   --color-text-muted: #a2a9b6;
-  --color-text-faint: #818998;
+  --color-text-faint: #8a92a1;
   --color-text-disabled: #555c68;
 
   --color-accent: #6b93ff;
