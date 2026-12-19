@@ -139,4 +139,8 @@ export interface AppInfo {
   portable: boolean;
   /** Paths passed on the command line at startup. */
   initialPaths: string[];
+  /** Version of the Tauri framework (desktop app only). */
+  tauriVersion?: string;
+  /** Version of the system webview that renders the interface, when known. */
+  webviewVersion?: string | null;
 }

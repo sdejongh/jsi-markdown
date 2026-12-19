@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { APP_COPYRIGHT, APP_LICENSE, APP_NAME, APP_REPOSITORY } from "../../core/app-meta";
   import type { AppInfo } from "../../core/types";
   import { t } from "../../i18n/index.svelte";
   import { platform } from "../../platform";
@@ -21,7 +22,7 @@
   <div class="logo" aria-hidden="true">
     <svg viewBox="0 0 32 32"><rect x="2" y="6" width="28" height="20" rx="4" /><path d="M8 21V11l4 5 4-5v10M21 11v10m0 0-3-3m3 3 3-3" /></svg>
   </div>
-  <h4>JSI Markdown</h4>
+  <h4>{APP_NAME}</h4>
   <p class="tagline">{t("ui.welcome.tagline")}</p>
   <dl>
     <dt>{t("ui.about.version")}</dt>
@@ -30,7 +31,28 @@
     <dd>{info ? platformNames[info.platform] : "—"}</dd>
     <dt>{t("ui.about.mode")}</dt>
     <dd>{info?.portable ? t("ui.about.portable") : t("ui.about.installed")}</dd>
+    {#if info?.tauriVersion}
+      <dt>Tauri</dt>
+      <dd>{info.tauriVersion}</dd>
+    {/if}
+    {#if info?.webviewVersion}
+      <dt>{t("ui.about.webview")}</dt>
+      <dd>{info.webviewVersion}</dd>
+    {/if}
+    <dt>{t("ui.about.license")}</dt>
+    <dd>{APP_LICENSE}</dd>
+    <dt>{t("ui.about.source")}</dt>
+    <dd>
+      <a
+        href={APP_REPOSITORY}
+        onclick={(event) => {
+          event.preventDefault();
+          void platform().openExternal(APP_REPOSITORY);
+        }}>{APP_REPOSITORY.replace("https://", "")}</a
+      >
+    </dd>
   </dl>
+  <p class="copyright">{APP_COPYRIGHT}</p>
 </div>
 
 <style>
@@ -67,5 +89,18 @@
   dd {
     margin: 0;
     font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+  }
+  a {
+    color: var(--color-accent);
+    text-decoration: none;
+  }
+  a:hover {
+    text-decoration: underline;
+  }
+  .copyright {
+    margin: var(--space-6) 0 0;
+    color: var(--color-text-muted);
+    font-size: var(--font-size-md);
   }
 </style>

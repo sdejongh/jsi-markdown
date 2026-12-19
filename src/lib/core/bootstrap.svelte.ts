@@ -5,7 +5,7 @@
  */
 import { registerEditorCommands } from "../editor";
 import { registerExportCommands } from "../export";
-import { setLocale } from "../i18n/index.svelte";
+import { setLocale, t } from "../i18n/index.svelte";
 import { initKeymaps } from "../keymaps";
 import { initMcp } from "../mcp";
 import { initPlatform, platform } from "../platform";
@@ -14,7 +14,9 @@ import { documents } from "./documents.svelte";
 import { isMarkdownPath } from "./paths";
 import { settings } from "./settings.svelte";
 import { uiState } from "./ui-state.svelte";
+import { notify } from "./dialogs";
 import { dispatchFileDrag } from "./file-drop";
+import { isImagePath } from "./image-import";
 import { workspace } from "./workspace.svelte";
 
 /** Open files and/or a folder handed to the app (command line, second instance, files dropped outside the editor). */
@@ -118,7 +120,14 @@ export async function bootstrap(): Promise<void> {
     return true;
   });
   await host.onOpenPaths((paths) => void openPaths(paths));
-  await host.onFileDrag((event) => dispatchFileDrag(event, (paths) => void openPaths(paths)));
+  await host.onFileDrag((event) =>
+    dispatchFileDrag(event, (paths) => {
+      // An image dropped outside the editor is not a document: never open it as text.
+      const openable = paths.filter((path) => !isImagePath(path));
+      if (openable.length < paths.length) notify("info", t("core.imageDrop.outside"));
+      void openPaths(openable);
+    }),
+  );
   await restoreSession(info?.initialPaths ?? []);
 
   // First launch of the desktop app: open the welcome guide once.

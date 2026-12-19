@@ -59,6 +59,7 @@ export default {
   "imageDrop.remember": "Retenir ce choix",
   "imageDrop.unsaved": "L’image est liée par son chemin complet. Enregistrez le document pour copier les images à côté.",
   "imageDrop.copyFailed": "Impossible de copier {name}",
+  "imageDrop.outside": "Déposez les images sur le texte d’un document pour les insérer.",
   "dialog.reload.title": "Fichier modifié sur le disque",
   "dialog.reload.message": "« {name} » a été modifié en dehors de JSI Markdown. Le recharger et perdre vos modifications ?",
   "dialog.reload.confirm": "Recharger",

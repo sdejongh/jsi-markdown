@@ -15,6 +15,10 @@ pub struct AppInfo {
     pub platform: &'static str,
     pub portable: bool,
     pub initial_paths: Vec<String>,
+    /// Version of the Tauri framework the app is built with.
+    pub tauri_version: &'static str,
+    /// Version of the system webview that renders the interface, when it can be read.
+    pub webview_version: Option<String>,
 }
 
 /// Paths received before the frontend asked for them (command line, or a macOS "open file"
@@ -173,6 +177,8 @@ pub fn app_info(app: tauri::AppHandle, startup: tauri::State<'_, StartupPaths>) 
         platform: platform_name(),
         portable: location.portable,
         initial_paths: startup.take(),
+        tauri_version: tauri::VERSION,
+        webview_version: tauri::webview_version().ok(),
     })
 }
 

@@ -361,4 +361,7 @@ export default {
   "about.portable": "Portable (paramètres à côté de l’exécutable)",
   "about.installed": "Installé",
   "about.shortcuts": "Raccourcis clavier",
+  "about.webview": "Moteur web",
+  "about.license": "Licence",
+  "about.source": "Code source",
 } satisfies Record<string, string>;
