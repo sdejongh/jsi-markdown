@@ -1,6 +1,6 @@
 # JSI Markdown
 
-JSI Markdown is a desktop Markdown editor for Linux, Windows and macOS. It is built to start fast and stay light: the app is a Tauri shell around the system webview and ships as a single executable, with no runtime to install and nothing fetched from the network. One editor handles four view modes, a folder workspace, themed rendering and export to several document formats.
+JSI Markdown is a desktop Markdown editor for Linux, Windows and macOS. It is built to start fast and stay light: the app is a Tauri shell around the system webview and ships as a single executable, with no runtime to install and no application assets fetched from the network. One editor handles four view modes, a folder workspace, themed rendering and export to several document formats.
 
 ## Features
 
@@ -59,6 +59,7 @@ If a file named `portable` or `jsi-markdown.portable` sits next to the executabl
 
 - Rendered Markdown is always sanitised with DOMPurify. Opened documents are untrusted input and cannot run script or reach the host IPC.
 - The app makes no network requests for its own assets: fonts, themes and libraries are bundled.
+- The only network access comes from documents themselves: remote images they reference over `https` are loaded when the document is rendered or exported.
 - The MCP server is off by default, binds to `127.0.0.1` only, and requires a bearer token on every request.
 
 ## Project status
