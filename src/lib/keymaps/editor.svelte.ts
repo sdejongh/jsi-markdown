@@ -157,7 +157,12 @@ async function loadVim(): Promise<Extension> {
   }
   const modeTracker = ViewPlugin.define((view) => {
     const cm = getCM(view);
-    const onChange = (event: { mode: string; subMode?: string }) => vimMode(event.mode, event.subMode);
+    // Read the sub-mode from the Vim state: some visual-mode signals carry an empty subMode.
+    const onChange = (event: { mode: string; subMode?: string }) => {
+      const vim = (cm?.state as { vim?: { visualLine?: boolean; visualBlock?: boolean } } | undefined)?.vim;
+      const subMode = vim?.visualLine ? "linewise" : vim?.visualBlock ? "blockwise" : event.subMode;
+      vimMode(event.mode, subMode);
+    };
     cm?.on("vim-mode-change", onChange);
     status.modal = "normal";
     return {
@@ -228,7 +233,11 @@ function emacsStatus(handler: EmacsHandlerLike): void {
 }
 
 async function loadEmacs(): Promise<Extension> {
-  const { EmacsHandler } = await import("@replit/codemirror-emacs");
+  const [{ EmacsHandler, emacsKeys }, { registerEmacs }] = await Promise.all([
+    import("@replit/codemirror-emacs"),
+    import("./emacs-commands"),
+  ]);
+  registerEmacs(EmacsHandler, emacsKeys);
   // Own plugin around EmacsHandler (instead of the package's `emacs()`) so that
   // the key identification can be layout aware and chords can be replayed.
   const plugin = ViewPlugin.fromClass(

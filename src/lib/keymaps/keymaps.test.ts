@@ -217,6 +217,13 @@ describe("editor extension", () => {
       expect(pendingSequence()).toBe("mod+x");
       press({ key: "Escape", code: "Escape" });
       expect(pendingSequence()).toBeNull();
+      // C-k kills to the end of the line, C-y yanks it back.
+      view.dispatch({ selection: { anchor: 3 } });
+      press({ key: "k", code: "KeyK", ctrlKey: true });
+      expect(view.state.doc.toString()).toBe("one\nthree");
+      press({ key: "e", code: "KeyE", ctrlKey: true });
+      press({ key: "y", code: "KeyZ", ctrlKey: true }); // QWERTZ: Y is at KeyZ
+      expect(view.state.doc.toString()).toBe("one two\nthree");
       // C-SPC sets the mark: status shows it.
       press({ key: " ", code: "Space", ctrlKey: true });
       expect(modalStatus()).toBe("MARK");
