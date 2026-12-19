@@ -19,9 +19,12 @@ export function printCss(context: ExportContext): string {
   const background = themeBackground(context.themeId, context.scheme);
   return [
     `html,body{margin:0;padding:0;background:${background}}`,
-    `.markdown-body{max-width:none;margin:0;padding:0}`,
+    // Dark pages keep white paper margins (owned by the print settings): inset the text so it
+    // does not touch the edge of the dark area.
+    `.markdown-body{max-width:none;margin:0;padding:${context.scheme === "dark" ? "0 6mm" : "0"}}`,
     `.markdown-body :is(img,svg,video){max-width:100%;height:auto}`,
-    `.markdown-body :is(td,th,a,code){overflow-wrap:anywhere}`,
+    // `break-word`, not `anywhere`: the latter shrinks table columns until words split letter by letter.
+    `.markdown-body :is(td,th,a,code){overflow-wrap:break-word}`,
     `.markdown-body .katex-display{overflow:visible;break-inside:avoid}`,
   ].join("\n");
 }
