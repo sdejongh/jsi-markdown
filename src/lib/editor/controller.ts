@@ -207,6 +207,8 @@ export class EditorController {
       this.#correctScroll(view, id, anchor);
     }
     else if (next.selection.main.head > 0) view.dispatch({ effects: EditorView.scrollIntoView(next.selection.main.head, { y: "center" }) });
+    // A document shown for the first time starts at the top, not at the previous document's offset.
+    else view.scrollDOM.scrollTop = 0;
     uiState.cursor = cursorInfo(next);
   }
 

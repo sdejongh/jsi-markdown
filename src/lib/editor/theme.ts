@@ -93,6 +93,14 @@ export const editorTheme = EditorView.theme({
     marginInline: "auto",
   },
   "&.jsi-limited .cm-gutters": { position: "sticky" },
+  // Live mode reads like a page: keep a comfortable measure unless the user set their own.
+  "&.jsi-mode-live:not(.jsi-limited) .cm-content": {
+    flexGrow: "0",
+    flexShrink: "1",
+    width: "100%",
+    maxWidth: "52rem",
+    marginInline: "auto",
+  },
 
   ".cm-cursor, .cm-dropCursor": { borderLeftColor: "var(--editor-cursor)", borderLeftWidth: "2px" },
   "&.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground, .cm-selectionBackground, .cm-content ::selection":
