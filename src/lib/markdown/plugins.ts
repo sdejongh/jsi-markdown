@@ -2,13 +2,19 @@
 import type { MarkdownIt, StateBlock, StateCore, Token } from "markdown-it";
 import type { OutlineItem } from "../core/types";
 import { detectFrontMatter } from "./frontmatter";
-import { escapeHtml } from "./html";
+import { escapeHtml, trust } from "./html";
 import { highlightCode } from "./highlight";
 import { renderTex, type MathOutput } from "./math";
 import { Slugger, stripInline } from "./slug";
 
 /** Per-render data shared between the rules, passed as the markdown-it `env`. */
 export interface RenderEnv {
+  /**
+   * HTML produced by KaTeX, highlight.js and constants of this module. It is swapped in after sanitisation
+   * (see `trust()`): sanitising the bulk of generated markup is the dominant cost of a render.
+   */
+  trusted: string[];
+  trustNonce: string;
   outline: OutlineItem[];
   frontMatterYaml: string | null;
   /** First level-1 heading text. */
@@ -17,7 +23,7 @@ export interface RenderEnv {
 }
 
 export function newEnv(): RenderEnv {
-  return { outline: [], frontMatterYaml: null, firstH1: null };
+  return { trusted: [], trustNonce: Math.random().toString(36).slice(2, 10), outline: [], frontMatterYaml: null, firstH1: null };
 }
 
 // --- Front matter -------------------------------------------------------------
@@ -178,7 +184,7 @@ export function fenceLanguage(info: string): string {
 }
 
 export function fencePlugin(md: MarkdownIt, options: FenceOptions): void {
-  md.renderer.rules.fence = (tokens: Token[], idx: number) => {
+  md.renderer.rules.fence = (tokens: Token[], idx: number, _opts: unknown, env: unknown) => {
     const token = tokens[idx];
     const lang = fenceLanguage(token.info);
     const line = options.sourceMap && token.map ? ` data-line="${token.map[0]}"` : "";
@@ -189,21 +195,21 @@ export function fencePlugin(md: MarkdownIt, options: FenceOptions): void {
     }
     if (options.math && lang === "math") {
       const tex = code.trim();
-      return `<div class="math-block"${line} data-tex="${escapeHtml(tex)}">${renderTex(tex, true, options.mathOutput)}</div>\n`;
+      return `<div class="math-block"${line} data-tex="${escapeHtml(tex)}">${trust(env, renderTex(tex, true, options.mathOutput))}</div>\n`;
     }
     const highlighted = lang ? highlightCode(code, lang) : null;
     const cls = lang ? `hljs language-${escapeHtml(lang)}` : "hljs";
-    return `<pre${line}><code class="${cls}">${highlighted ?? escapeHtml(code)}</code></pre>\n`;
+    return `<pre${line}><code class="${cls}">${highlighted !== null ? trust(env, highlighted) : escapeHtml(code)}</code></pre>\n`;
   };
 }
 
-/** Make `github-alerts` output carry the source line. Must run after the alerts plugin. */
-export function alertSourceMap(md: MarkdownIt): void {
-  const original = md.renderer.rules.alert_open;
-  if (!original) return;
-  md.renderer.rules.alert_open = (tokens, idx, opts, env, self) => {
-    const html = original(tokens, idx, opts, env, self);
-    const line = tokens[idx].attrGet("data-line");
-    return line === null ? html : html.replace("<div ", `<div data-line="${line}" `);
+/** Renders `github-alerts` tokens (replaces the plugin's own renderer): trusted icon, `data-line`. */
+export function alertRender(md: MarkdownIt): void {
+  md.renderer.rules.alert_open = (tokens, idx, _opts, env) => {
+    const token = tokens[idx];
+    const { title, type, icon } = token.meta as { title: string; type: string; icon: string };
+    const line = token.attrGet("data-line");
+    const lineAttr = line === null ? "" : ` data-line="${line}"`;
+    return `<div class="markdown-alert markdown-alert-${escapeHtml(type)}"${lineAttr}><p class="markdown-alert-title">${icon ? trust(env, icon) : ""}${escapeHtml(title)}</p>`;
   };
 }

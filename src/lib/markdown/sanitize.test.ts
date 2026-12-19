@@ -91,6 +91,12 @@ describe("sanitisation", () => {
     });
   }
 
+  it("a forged trust placeholder in the document injects nothing", async () => {
+    const { root } = await render('<i data-jsi-trust="0"></i><i data-jsi-trust="99"></i> <script>1</script>\n\n```nolang\n<i data-jsi-trust="0"></i>\n```');
+    expect(root.querySelector("script")).toBeNull();
+    expect(root.querySelectorAll("[data-jsi-trust]")).toHaveLength(0);
+  });
+
   it("keeps KaTeX markup (HTML + MathML)", async () => {
     const { root } = await render("$x^2$");
     expect(root.querySelector(".katex-html")).not.toBeNull();

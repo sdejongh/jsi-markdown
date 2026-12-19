@@ -3,7 +3,7 @@
  * rendered with KaTeX, which is imported dynamically only for documents that contain math.
  */
 import type { MarkdownIt, StateBlock, StateInline } from "markdown-it";
-import { escapeHtml } from "./html";
+import { escapeHtml, trust } from "./html";
 
 type KaTeX = typeof import("katex").default;
 export type MathOutput = "html" | "mathml" | "htmlAndMathml";
@@ -155,14 +155,14 @@ export interface MathPluginOptions {
 export function mathPlugin(md: MarkdownIt, options: MathPluginOptions): void {
   md.inline.ruler.before("escape", "math_inline", mathInline);
   md.block.ruler.before("fence", "math_block", mathBlock, { alt: ["paragraph", "reference", "blockquote", "list"] });
-  md.renderer.rules.math_inline = (tokens, idx) => {
+  md.renderer.rules.math_inline = (tokens, idx, _opts, env) => {
     const token = tokens[idx];
     const html = renderTex(token.content, token.meta?.display === true, options.output);
-    return `<span class="math-inline" data-tex="${escapeHtml(token.content)}">${html}</span>`;
+    return `<span class="math-inline" data-tex="${escapeHtml(token.content)}">${trust(env, html)}</span>`;
   };
-  md.renderer.rules.math_block = (tokens, idx) => {
+  md.renderer.rules.math_block = (tokens, idx, _opts, env) => {
     const token = tokens[idx];
     const html = renderTex(token.content, true, options.output);
-    return `<div class="math-block"${dataLine(token, options.sourceMap)} data-tex="${escapeHtml(token.content)}">${html}</div>\n`;
+    return `<div class="math-block"${dataLine(token, options.sourceMap)} data-tex="${escapeHtml(token.content)}">${trust(env, html)}</div>\n`;
   };
 }

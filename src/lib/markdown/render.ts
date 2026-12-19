@@ -6,9 +6,10 @@ import footnote from "markdown-it-footnote";
 import githubAlerts from "markdown-it-github-alerts";
 import { getLocale, t } from "../i18n/index.svelte";
 import { ensureLanguages } from "./highlight";
+import { restoreTrusted } from "./html";
 import { loadKatex, mathPlugin, mayContainMath } from "./math";
 import {
-  alertSourceMap,
+  alertRender,
   fenceLanguage,
   fencePlugin,
   frontMatterPlugin,
@@ -70,10 +71,8 @@ function createParser(o: RenderOptions): MarkdownIt {
   md.use(taskListPlugin);
   md.use(headingsPlugin, { toc: o.toc });
   md.use(fencePlugin, { mermaid: o.mermaid, math: o.math, mathOutput: o.mathOutput, sourceMap: o.sourceMap });
-  if (o.sourceMap) {
-    md.use(sourceMapPlugin);
-    if (o.callouts) md.use(alertSourceMap);
-  }
+  if (o.callouts) md.use(alertRender);
+  if (o.sourceMap) md.use(sourceMapPlugin);
   return md;
 }
 
@@ -121,7 +120,7 @@ export async function render(source: string, partial: Partial<RenderOptions> = {
 
   const env = newEnv();
   const raw = getParser(options).render(source, env);
-  const html = sanitizeHtml(raw, options.resolveUrl);
+  const html = restoreTrusted(sanitizeHtml(raw, options.resolveUrl), env.trusted, env.trustNonce);
   const frontMatter = env.frontMatterYaml !== null ? await parseFrontMatter(env.frontMatterYaml) : null;
 
   const fmTitle = frontMatter?.title;
