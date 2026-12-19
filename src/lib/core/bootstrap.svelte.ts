@@ -118,6 +118,12 @@ export async function bootstrap(): Promise<void> {
   });
   await host.onOpenPaths((paths) => void openPaths(paths));
   await restoreSession(info?.initialPaths ?? []);
+
+  // Browser preview: show the in-memory demo content so there is something to look at.
+  if (host.kind === "browser" && documents.list.length === 0) {
+    await workspace.openFolder("/demo");
+    await documents.open("/demo/README.md");
+  }
 }
 
 export { quitApp, isMarkdownPath };
