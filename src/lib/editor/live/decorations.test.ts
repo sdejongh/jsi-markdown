@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { EditorSelection, EditorState, type Range } from "@codemirror/state";
+import { EditorSelection, EditorState, type Extension, type Range } from "@codemirror/state";
 import { Decoration, EditorView } from "@codemirror/view";
 import { ensureSyntaxTree } from "@codemirror/language";
 import { markdown, markdownLanguage } from "@codemirror/lang-markdown";
@@ -9,7 +9,7 @@ import { blockField, buildBlockDecorations, revealKey, scanBlocks } from "./bloc
 import { liveOptions, setFocused, type SelRange } from "./state";
 import { buildTableModel } from "./render/table";
 
-function makeState(doc: string, extra: Parameters<typeof EditorState.create>[0]["extensions"] = []) {
+function makeState(doc: string, extra: Extension = []) {
   const state = EditorState.create({
     doc,
     extensions: [markdown({ base: markdownLanguage, extensions: [markdownParserExtensions] }), livePreview(), extra],
