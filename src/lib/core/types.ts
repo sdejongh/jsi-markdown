@@ -104,6 +104,8 @@ export interface McpStatus {
   /** Full endpoint URL, e.g. http://127.0.0.1:7723/mcp */
   url: string | null;
   error: string | null;
+  /** Executable to launch with `--mcp-stdio` (desktop app only). */
+  executablePath?: string | null;
 }
 
 /** A request sent by the Rust MCP server to the webview. */
