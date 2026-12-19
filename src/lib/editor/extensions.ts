@@ -306,14 +306,19 @@ export function createSlots(hooks: EditorHooks) {
       ],
     ),
     wrap: new Slot((c) => c.wordWrap, (c) => (c.wordWrap ? EditorView.lineWrapping : [])),
+    // Live mode is a document-like surface: no gutters and no active-line band
+    // (line numbers would show gaps wherever blocks are rendered as widgets).
     gutters: new Slot(
-      (c) => [c.lineNumbers, c.highlightActiveLine],
+      (c) => [c.lineNumbers, c.highlightActiveLine, c.viewMode === "live"],
       (c) =>
-        c.lineNumbers
+        c.lineNumbers && c.viewMode !== "live"
           ? [lineNumbers(), foldGutter(), c.highlightActiveLine ? highlightActiveLineGutter() : []]
           : [],
     ),
-    activeLine: new Slot((c) => c.highlightActiveLine, (c) => (c.highlightActiveLine ? highlightActiveLine() : [])),
+    activeLine: new Slot(
+      (c) => [c.highlightActiveLine, c.viewMode === "live"],
+      (c) => (c.highlightActiveLine && c.viewMode !== "live" ? highlightActiveLine() : []),
+    ),
     brackets: new Slot(
       (c) => c.autoCloseBrackets,
       (c) =>
