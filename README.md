@@ -9,8 +9,10 @@ JSI Markdown is a desktop Markdown editor for Linux, Windows and macOS. It is bu
 - Four view modes on one CodeMirror 6 editor: source (with syntax highlighting), side by side with scroll sync, live (Markdown rendered in place while you type), and reading (rendered output only).
 - Folder workspace with tabs, a heading outline and search in files.
 - Drag images from the file manager into the document, in source or live mode: they are linked where they are or copied into an `assets` folder next to the document.
+- Paste an image from the clipboard (a screenshot, an image copied from a browser): it is saved in the `assets` folder next to the document and inserted.
 - Right-click an image or a link in the document to copy the image next to the document (remote images are downloaded) or to remove it.
 - Closing a folder closes the documents opened from it. Unsaved documents are asked about one by one, and the changes can be shown as a diff before deciding.
+- Crash recovery: unsaved documents, including ones never saved to a file, are reopened with their changes after an unexpected exit.
 - Keymap presets: VS Code (default), Sublime Text, JetBrains, Emacs and Vim (modal), with per-command custom shortcuts.
 - Interface in English and French, light and dark.
 
@@ -89,7 +91,7 @@ If a file named `portable` or `jsi-markdown.portable` sits next to the executabl
 
 ## Project status
 
-Version 1.1.1 is built by CI for Linux, Windows and macOS, but has been run and tested on Linux only. Binaries are unsigned, so your operating system may warn when you start them.
+Version 1.1.1 is built by CI for Linux, Windows and macOS, but has been run and tested on Linux only. Binaries are unsigned, so your operating system may warn when you start them. Changes between versions are listed in [CHANGELOG.md](CHANGELOG.md).
 
 ## Development
 
