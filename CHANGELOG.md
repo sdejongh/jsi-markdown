@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-20
+
 ### Added
 
 - Crash recovery: unsaved documents, including ones never saved to a file, are reopened with their changes after an unexpected exit. It can be turned off in Settings > General.
@@ -56,7 +58,8 @@ First release.
 - An embedded MCP server (disabled by default) that lets an AI agent drive the running app, with a stdio mode for clients that do not speak HTTP.
 - Portable mode, which keeps settings next to the executable.
 
-[Unreleased]: https://github.com/sdejongh/jsi-markdown/compare/v1.1.1...HEAD
+[Unreleased]: https://github.com/sdejongh/jsi-markdown/compare/v1.2.0...HEAD
+[1.2.0]: https://github.com/sdejongh/jsi-markdown/compare/v1.1.1...v1.2.0
 [1.1.1]: https://github.com/sdejongh/jsi-markdown/compare/v1.1.0...v1.1.1
 [1.1.0]: https://github.com/sdejongh/jsi-markdown/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/sdejongh/jsi-markdown/releases/tag/v1.0.0
