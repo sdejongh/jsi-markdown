@@ -1,6 +1,7 @@
 import type {
   FileDragEvent,
   AppInfo,
+  BackupEntry,
   DirEntry,
   FileStat,
   McpBridgeRequest,
@@ -69,6 +70,16 @@ export interface Platform {
   // --- Settings persistence (opaque JSON string) ---------------------------
   loadSettings(): Promise<string | null>;
   saveSettings(json: string): Promise<void>;
+
+  // --- Crash recovery backups (stored next to the settings) -----------------
+  /** Every stored backup, in no particular order. Unreadable entries are left out. */
+  listBackups(): Promise<BackupEntry[]>;
+  /** Create or replace the backup `id` (1 to 64 characters of `[A-Za-z0-9_-]`). */
+  writeBackup(id: string, json: string): Promise<void>;
+  /** Delete the backup `id`. Resolves when there is no such backup. */
+  removeBackup(id: string): Promise<void>;
+  /** Delete every backup. */
+  clearBackups(): Promise<void>;
 
   // --- Shell ---------------------------------------------------------------
   openExternal(url: string): Promise<void>;

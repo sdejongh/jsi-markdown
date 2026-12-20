@@ -25,6 +25,7 @@ import {
 } from "./extensions";
 import { imageDropMark } from "./image-drop";
 import { linkContextMenu } from "./link-menu";
+import { imagePaste } from "./image-paste";
 import { filePaste, openLink, resolveImageUrl, slugify } from "./links";
 import { selectionStack } from "./selection-stack";
 
@@ -89,6 +90,7 @@ export class EditorController {
       extra: [
         selectionStack,
         filePaste,
+        imagePaste,
         imageDropMark,
         linkContextMenu((href) => openLink(href, (anchor) => this.revealAnchor(anchor))),
         EditorView.updateListener.of((update) => this.#onUpdate(update)),

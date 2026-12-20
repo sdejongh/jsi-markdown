@@ -6,6 +6,7 @@ import { getLocale, t } from "../i18n/index.svelte";
 import { platform } from "../platform";
 import { registerCommands, type Command } from "./commands.svelte";
 import { documents } from "./documents.svelte";
+import { shutdownRecovery } from "./recovery.svelte";
 import { settings } from "./settings.svelte";
 import type { ViewMode } from "./types";
 import { uiState } from "./ui-state.svelte";
@@ -42,6 +43,7 @@ function showPanel(panel: "files" | "outline" | "search"): void {
 /** Ask about unsaved documents, persist settings, then close the window. */
 export async function quitApp(): Promise<boolean> {
   if (!(await documents.confirmUnsaved())) return false;
+  await shutdownRecovery();
   await settings.flush().catch(() => {});
   await platform().quit();
   return true;

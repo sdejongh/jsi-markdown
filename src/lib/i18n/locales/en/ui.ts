@@ -242,6 +242,8 @@ export default {
   "settings.general.autosaveDelay": "Auto save delay",
   "settings.general.restoreSession": "Restore the previous session",
   "settings.general.restoreSessionHint": "Reopen the folder and tabs that were open when the app was closed.",
+  "settings.general.recoverUnsaved": "Recover unsaved documents",
+  "settings.general.recoverUnsavedHint": "Keep a copy of unsaved changes and reopen them if the app stops unexpectedly.",
   "settings.general.toolbar": "Show the formatting toolbar",
   "settings.general.statusBar": "Show the status bar",
 

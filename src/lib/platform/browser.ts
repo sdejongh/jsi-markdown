@@ -3,7 +3,7 @@
  * a browser, unit tests). It provides a small virtual file system so the whole
  * UI can be exercised without the desktop shell.
  */
-import type { DirEntry, McpStatus, SearchFileResult } from "../core/types";
+import type { BackupEntry, DirEntry, McpStatus, SearchFileResult } from "../core/types";
 import { basename, dirname } from "../core/paths";
 import type { Platform } from "./types";
 
@@ -63,6 +63,17 @@ const files = new Map<string, string | Uint8Array>([
 const dirs = new Set<string>(["/demo", "/demo/notes", "/demo/guide"]);
 
 const SETTINGS_KEY = "jsi-markdown.settings";
+const BACKUP_PREFIX = "jsi-markdown.backup.";
+
+function backupKeys(): string[] {
+  const storage = globalThis.localStorage;
+  const keys: string[] = [];
+  for (let i = 0; i < (storage?.length ?? 0); i++) {
+    const key = storage?.key(i);
+    if (key?.startsWith(BACKUP_PREFIX)) keys.push(key);
+  }
+  return keys;
+}
 let untitled = 0;
 
 function childrenOf(path: string): DirEntry[] {
@@ -177,6 +188,26 @@ export const browserPlatform: Platform = {
   loadSettings: async () => globalThis.localStorage?.getItem(SETTINGS_KEY) ?? null,
   async saveSettings(json) {
     globalThis.localStorage?.setItem(SETTINGS_KEY, json);
+  },
+
+  async listBackups() {
+    const storage = globalThis.localStorage;
+    const entries: BackupEntry[] = [];
+    for (const key of backupKeys()) {
+      const json = storage?.getItem(key);
+      if (json != null) entries.push({ id: key.slice(BACKUP_PREFIX.length), json });
+    }
+    return entries;
+  },
+  async writeBackup(id, json) {
+    if (!/^[A-Za-z0-9_-]{1,64}$/.test(id)) throw new Error(`Invalid backup id: ${id}`);
+    globalThis.localStorage?.setItem(BACKUP_PREFIX + id, json);
+  },
+  async removeBackup(id) {
+    globalThis.localStorage?.removeItem(BACKUP_PREFIX + id);
+  },
+  async clearBackups() {
+    for (const key of backupKeys()) globalThis.localStorage?.removeItem(key);
   },
 
   async openExternal(url) {

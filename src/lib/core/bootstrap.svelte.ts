@@ -15,6 +15,7 @@ import { isMarkdownPath } from "./paths";
 import { settings } from "./settings.svelte";
 import { uiState } from "./ui-state.svelte";
 import { notify } from "./dialogs";
+import { restoreBackups, shutdownRecovery, startRecovery } from "./recovery.svelte";
 import { dispatchFileDrag } from "./file-drop";
 import { isImagePath } from "./image-import";
 import { workspace } from "./workspace.svelte";
@@ -116,6 +117,7 @@ export async function bootstrap(): Promise<void> {
   const info = await host.appInfo().catch(() => null);
   await host.onCloseRequested(async () => {
     if (!(await documents.confirmUnsaved())) return false;
+    await shutdownRecovery();
     await settings.flush().catch(() => {});
     return true;
   });
@@ -129,6 +131,9 @@ export async function bootstrap(): Promise<void> {
     }),
   );
   await restoreSession(info?.initialPaths ?? []);
+  // Unsaved documents left by an unexpected exit; the backups start once they are back.
+  await restoreBackups();
+  startRecovery();
 
   // First launch of the desktop app: open the welcome guide once.
   if (host.kind === "tauri" && !settings.value.workspace.welcomeShown) {

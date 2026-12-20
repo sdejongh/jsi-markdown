@@ -5,6 +5,7 @@
 import { t } from "../i18n/index.svelte";
 import { platform } from "../platform";
 import { ask, notify } from "./dialogs";
+import { documents } from "./documents.svelte";
 import { basename, dirname, extname, isAbsolute, isInsideDir, joinPath, resolvePath, stripExt } from "./paths";
 import { settings } from "./settings.svelte";
 import { workspace } from "./workspace.svelte";
@@ -234,4 +235,93 @@ export async function importDroppedImages(paths: string[], docPath: string | nul
   // Show the new files at once, without waiting for the folder watcher.
   if (workspace.root) void workspace.refresh(docDir).then(() => workspace.refresh(joinPath(docDir, folder)));
   return result;
+}
+
+// --- Pasted images --------------------------------------------------------------
+
+const GENERIC_NAME = /^image(\.\w+)?$/i;
+
+/** File extension for an image MIME type the app can store, or null for any other type. */
+function extensionForType(type: string): string | null {
+  const mime = type.split(";")[0].trim().toLowerCase();
+  return Object.hasOwn(IMAGE_TYPES, mime) ? IMAGE_TYPES[mime] : null;
+}
+
+/** Whether a clipboard file of this MIME type can be pasted as an image. */
+export function isPasteableImageType(type: string): boolean {
+  return extensionForType(type) !== null;
+}
+
+/**
+ * File name for an image pasted from the clipboard. A missing or generic name (what
+ * browsers give screenshots) becomes `image-YYYYMMDD-HHMMSS<ext>` in local time; a
+ * real name is kept, reduced to a plain file name, with the extension of the type.
+ * Null when the type is not a supported image type.
+ */
+export function fileNameForPaste(file: { name: string; type: string }, now: Date): string | null {
+  const extension = extensionForType(file.type);
+  if (!extension) return null;
+  let name = file.name
+    .replace(/[\\/:*?"<>|\u0000-\u001f]/g, "_")
+    .replace(/^\.+/, "")
+    .trim()
+    .slice(-120);
+  if (!name || GENERIC_NAME.test(name)) {
+    const pad = (n: number) => String(n).padStart(2, "0");
+    const date = `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}`;
+    const time = `${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`;
+    return `image-${date}-${time}${extension}`;
+  }
+  const own = extname(name).toLowerCase();
+  const accepted = own === extension || (extension === ".jpg" && own === ".jpeg") || (extension === ".tiff" && own === ".tif");
+  return accepted ? name : `${stripExt(name) || "image"}${extension}`;
+}
+
+/**
+ * Save images pasted from the clipboard next to the document `docId` and return the
+ * absolute paths written, in order. Null when nothing should be inserted: the user
+ * declined to save an unsaved document, or no image could be stored.
+ */
+export async function importPastedImages(files: File[], docId: string): Promise<string[] | null> {
+  let doc = documents.byId(docId);
+  if (!doc) return null;
+  if (!doc.path) {
+    const folder = sanitizeImageFolder(settings.value.editor.imageFolder);
+    const choice = await ask({
+      title: t("core.imagePaste.unsaved.title"),
+      message: t("core.imagePaste.unsaved.message"),
+      detail: t("core.imagePaste.unsaved.detail", { folder }),
+      buttons: [
+        { id: "save", label: t("core.imagePaste.unsaved.save"), kind: "primary" },
+        { id: "cancel", label: t("core.dialog.cancel") },
+      ],
+      cancelId: "cancel",
+    });
+    if (choice !== "save") return null;
+    if (!(await documents.saveAs(docId))) return null;
+    doc = documents.byId(docId);
+    if (!doc?.path) return null;
+  }
+  const docPath = doc.path;
+  if (!docPath) return null;
+  const folder = sanitizeImageFolder(settings.value.editor.imageFolder);
+  const stored: string[] = [];
+  const now = new Date();
+  for (const file of files) {
+    const name = fileNameForPaste(file, now);
+    if (!name) continue;
+    if (file.size > MAX_DOWNLOAD_BYTES) {
+      notify("error", t("core.imagePaste.failed"), t("core.imageDrop.tooLarge"));
+      continue;
+    }
+    try {
+      stored.push(await storeNextTo(docPath, name, new Uint8Array(await file.arrayBuffer()), folder));
+    } catch (error) {
+      notify("error", t("core.imagePaste.failed"), error instanceof Error ? error.message : String(error));
+    }
+  }
+  if (stored.length === 0) return null;
+  const docDir = dirname(docPath);
+  if (workspace.root) void workspace.refresh(docDir).then(() => workspace.refresh(joinPath(docDir, folder)));
+  return stored;
 }

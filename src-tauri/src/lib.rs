@@ -4,6 +4,7 @@
 //! `src/lib/platform/tauri.ts` on the frontend side.
 
 mod app;
+mod backup;
 #[cfg(target_os = "linux")]
 mod color_scheme;
 mod fs;
@@ -75,6 +76,10 @@ pub fn run() {
             search::fs_search,
             settings::settings_load,
             settings::settings_save,
+            backup::backup_list,
+            backup::backup_write,
+            backup::backup_remove,
+            backup::backup_clear,
             pandoc::pandoc_version,
             pandoc::pandoc_convert,
             pdf::pdf_export,

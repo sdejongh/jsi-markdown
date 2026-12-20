@@ -242,6 +242,8 @@ export default {
   "settings.general.autosaveDelay": "Délai d’enregistrement automatique",
   "settings.general.restoreSession": "Restaurer la session précédente",
   "settings.general.restoreSessionHint": "Rouvre le dossier et les onglets ouverts à la fermeture de l’application.",
+  "settings.general.recoverUnsaved": "Récupérer les documents non enregistrés",
+  "settings.general.recoverUnsavedHint": "Conserve une copie des modifications non enregistrées et les rouvre si l’application s’arrête de façon inattendue.",
   "settings.general.toolbar": "Afficher la barre de mise en forme",
   "settings.general.statusBar": "Afficher la barre d’état",
 

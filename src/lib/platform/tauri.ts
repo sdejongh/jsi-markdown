@@ -21,6 +21,10 @@
  *     fs_search({ root, query, options }) -> SearchFileResult[]
  *     settings_load() -> string | null
  *     settings_save({ json }) -> void
+ *     backup_list() -> BackupEntry[]             (files of `backups/` next to settings.json)
+ *     backup_write({ id, json }) -> void         (id: 1-64 chars of [A-Za-z0-9_-]; atomic)
+ *     backup_remove({ id }) -> void              (no error when absent)
+ *     backup_clear() -> void
  *     pdf_export({ html, path, options: PdfOptions }) -> void
  *     pandoc_version() -> string | null
  *     pandoc_convert({ request: PandocRequest }) -> void
@@ -108,6 +112,11 @@ export const tauriPlatform: Platform = {
 
   loadSettings: () => invoke("settings_load"),
   saveSettings: (json) => invoke("settings_save", { json }),
+
+  listBackups: () => invoke("backup_list"),
+  writeBackup: (id, json) => invoke("backup_write", { id, json }),
+  removeBackup: (id) => invoke("backup_remove", { id }),
+  clearBackups: () => invoke("backup_clear"),
 
   openExternal: (url) => openUrl(url),
   revealInFileManager: (path) => revealItemInDir(path),

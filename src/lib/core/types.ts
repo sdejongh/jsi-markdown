@@ -132,6 +132,16 @@ export type FileDragEvent =
   | { type: "drop"; paths: string[]; x: number; y: number }
   | { type: "leave" };
 
+/**
+ * Crash recovery copy of one unsaved document, as stored by the host. The frontend
+ * owns the schema of `json` (see `core/recovery.svelte.ts`); the host only stores it.
+ */
+export interface BackupEntry {
+  /** 1 to 64 characters of `[A-Za-z0-9_-]`. */
+  id: string;
+  json: string;
+}
+
 export interface AppInfo {
   version: string;
   platform: "linux" | "windows" | "macos" | "browser";

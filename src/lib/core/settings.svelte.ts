@@ -102,6 +102,8 @@ export interface Settings {
     recentFiles: string[];
     recentFolders: string[];
     restoreSession: boolean;
+    /** Keep a crash recovery copy of unsaved documents and reopen them after an unexpected exit. */
+    recoverUnsaved: boolean;
     session: { paths: string[]; active: string | null };
     /** True once the welcome guide has been opened on first launch. */
     welcomeShown: boolean;
@@ -170,6 +172,7 @@ export const defaultSettings: Settings = {
     recentFiles: [],
     recentFolders: [],
     restoreSession: true,
+    recoverUnsaved: true,
     session: { paths: [], active: null },
     welcomeShown: false,
   },

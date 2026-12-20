@@ -4,14 +4,17 @@ import { registerDialogHost, type AskOptions } from "./dialogs";
 import {
   copyImageNextTo,
   downloadImageNextTo,
+  fileNameForPaste,
   fileNameForDownload,
   importDroppedImages,
+  importPastedImages,
   isImagePath,
   isInsideDir,
   resolveLinkTarget,
   sanitizeImageFolder,
   uniqueFileName,
 } from "./image-import";
+import { documents } from "./documents.svelte";
 import { settings } from "./settings.svelte";
 
 const bytes = (...values: number[]) => new Uint8Array(values);
@@ -184,5 +187,66 @@ describe("downloading a remote image", () => {
     await expect(downloadImageNextTo("/dl-test/doc.md", "https://example.com/a.png", "assets")).rejects.toThrow("404");
     vi.stubGlobal("fetch", vi.fn(async () => new Response("<html>", { status: 200, headers: { "content-type": "text/html" } })));
     await expect(downloadImageNextTo("/dl-test/doc.md", "https://example.com/page", "assets")).rejects.toThrow();
+  });
+});
+
+describe("fileNameForPaste", () => {
+  const now = new Date(2026, 2, 4, 5, 6, 7);
+
+  it("gives generic names a timestamp", () => {
+    expect(fileNameForPaste({ name: "image.png", type: "image/png" }, now)).toBe("image-20260304-050607.png");
+    expect(fileNameForPaste({ name: "image", type: "image/jpeg" }, now)).toBe("image-20260304-050607.jpg");
+    expect(fileNameForPaste({ name: "", type: "image/webp" }, now)).toBe("image-20260304-050607.webp");
+  });
+
+  it("keeps a real name and corrects its extension", () => {
+    expect(fileNameForPaste({ name: "cat.png", type: "image/png" }, now)).toBe("cat.png");
+    expect(fileNameForPaste({ name: "cat.jpeg", type: "image/jpeg" }, now)).toBe("cat.jpeg");
+    expect(fileNameForPaste({ name: "cat.png", type: "image/gif" }, now)).toBe("cat.gif");
+    expect(fileNameForPaste({ name: "cat", type: "image/png" }, now)).toBe("cat.png");
+  });
+
+  it("keeps the name a plain file name and refuses other types", () => {
+    expect(fileNameForPaste({ name: "../a:b.png", type: "image/png" }, now)).toBe("_a_b.png");
+    expect(fileNameForPaste({ name: "a.txt", type: "text/plain" }, now)).toBeNull();
+  });
+});
+
+describe("importPastedImages", () => {
+  const png = (name: string, ...values: number[]) => new File([new Uint8Array(values)], name, { type: "image/png" });
+  let id: string;
+
+  beforeEach(async () => {
+    settings.value.editor.imageFolder = "assets";
+    await platform().writeTextFile("/paste-test/doc.md", "# doc");
+    id = (await documents.open("/paste-test/doc.md"))!.id;
+  });
+
+  it("stores the image under the image folder next to the document", async () => {
+    const paths = await importPastedImages([png("shot.png", 1, 2, 3)], id);
+    expect(paths).toEqual(["/paste-test/assets/shot.png"]);
+    expect([...(await platform().readBinaryFile(paths![0]))]).toEqual([1, 2, 3]);
+  });
+
+  it("reuses an identical file and numbers a different one", async () => {
+    const first = await importPastedImages([png("dup.png", 5, 5)], id);
+    expect(await importPastedImages([png("dup.png", 5, 5)], id)).toEqual(first);
+    const second = await importPastedImages([png("dup.png", 6)], id);
+    expect(second).toEqual(["/paste-test/assets/dup-2.png"]);
+    expect([...(await platform().readBinaryFile(first![0]))]).toEqual([5, 5]);
+  });
+
+  it("skips an oversize file", async () => {
+    const big = png("big.png", 1);
+    Object.defineProperty(big, "size", { value: 51 * 1024 * 1024 });
+    expect(await importPastedImages([big], id)).toBeNull();
+    expect(await importPastedImages([big, png("ok.png", 2)], id)).toEqual(["/paste-test/assets/ok.png"]);
+  });
+
+  it("never writes for an unsaved document that is not saved", async () => {
+    const draft = documents.create("draft");
+    const asked = answer("cancel");
+    expect(await importPastedImages([png("x.png", 1)], draft.id)).toBeNull();
+    expect(asked).toHaveLength(1);
   });
 });

@@ -49,6 +49,8 @@ class DocumentsStore {
   /** Text of documents for which the editor has not created a state yet. */
   #pendingText = new Map<string, string>();
   #unwatch = new Map<string, () => void>();
+  /** Recovered documents whose file was gone: there is nothing to watch until they are saved. */
+  #missingFile = new Set<string>();
   #closedPaths: string[] = [];
   #idCounter = 0;
   #untitledCounter = 0;
@@ -163,6 +165,50 @@ class DocumentsStore {
     return this.byId(doc.id);
   }
 
+  /**
+   * Reopen unsaved changes recovered after an unexpected exit, without activating
+   * the tab. When a tab already shows `path` its text is replaced; otherwise a new
+   * document is created that keeps `path` and `name` even when the file no longer
+   * exists (saving recreates it). The document is left dirty.
+   */
+  recover(
+    record: { path: string | null; name: string; eol: "\n" | "\r\n"; text: string },
+    options: { externallyModified?: boolean; fileExists?: boolean } = {},
+  ): Doc {
+    const existing = record.path ? this.byPath(record.path) : null;
+    if (existing) {
+      this.setText(existing.id, record.text);
+      existing.eol = record.eol;
+      existing.dirty = true;
+      existing.externallyModified = options.externallyModified ?? false;
+      return existing;
+    }
+    if (!record.path) {
+      const number = /-(\d+)$/.exec(record.name);
+      if (number) this.#untitledCounter = Math.max(this.#untitledCounter, Number(number[1]));
+    }
+    const doc: Doc = {
+      id: `doc-${++this.#idCounter}`,
+      path: record.path,
+      name: record.name,
+      dirty: true,
+      version: 1,
+      eol: record.eol,
+      externallyModified: options.externallyModified ?? false,
+    };
+    this.#pendingText.set(doc.id, normalizeEol(record.text));
+    this.list.push(doc);
+    if (!this.activeId) this.activeId = doc.id;
+    if (record.path && options.fileExists) {
+      settings.addRecentFile(record.path);
+      void this.#watch(doc.id, record.path);
+    } else if (record.path) {
+      this.#missingFile.add(doc.id);
+    }
+    emit("document:opened", { docId: doc.id });
+    return this.byId(doc.id)!;
+  }
+
   async openWithDialog(): Promise<void> {
     const paths = await platform().pickFiles({
       multiple: true,
@@ -236,7 +282,11 @@ class DocumentsStore {
       doc.name = basename(path);
       settings.addRecentFile(path);
       void this.#watch(doc.id, path);
+    } else if (this.#missingFile.has(doc.id)) {
+      settings.addRecentFile(path);
+      void this.#watch(doc.id, path);
     }
+    this.#missingFile.delete(doc.id);
     // Only clear the dirty flag when nothing was typed while writing.
     if (doc.version === version) doc.dirty = false;
     doc.externallyModified = false;
@@ -389,6 +439,7 @@ class DocumentsStore {
     this.#pendingText.delete(id);
     this.#unwatch.get(id)?.();
     this.#unwatch.delete(id);
+    this.#missingFile.delete(id);
     editorBridge()?.dispose(id);
     if (this.activeId === id) {
       this.activeId = this.list[Math.min(index, this.list.length - 1)]?.id ?? null;

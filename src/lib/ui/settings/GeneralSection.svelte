@@ -71,6 +71,9 @@
 <Row label={t("ui.settings.general.restoreSession")} description={t("ui.settings.general.restoreSessionHint")}>
   <Toggle label={t("ui.settings.general.restoreSession")} bind:checked={settings.value.workspace.restoreSession} />
 </Row>
+<Row label={t("ui.settings.general.recoverUnsaved")} description={t("ui.settings.general.recoverUnsavedHint")}>
+  <Toggle label={t("ui.settings.general.recoverUnsaved")} bind:checked={settings.value.workspace.recoverUnsaved} />
+</Row>
 <Row label={t("ui.settings.general.toolbar")}>
   <Toggle label={t("ui.settings.general.toolbar")} bind:checked={settings.value.layout.toolbarVisible} />
 </Row>
