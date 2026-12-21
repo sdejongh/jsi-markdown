@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.3.1] - 2026-12-21
+
 ### Fixed
 
 - In reading mode, clicking a heading in the outline panel scrolls the document to that heading ([#1](https://github.com/sdejongh/jsi-markdown/issues/1)). Opening a search result and the MCP `go_to_line` tool scroll the reading view too.
@@ -70,7 +72,8 @@ First release.
 - An embedded MCP server (disabled by default) that lets an AI agent drive the running app, with a stdio mode for clients that do not speak HTTP.
 - Portable mode, which keeps settings next to the executable.
 
-[Unreleased]: https://github.com/sdejongh/jsi-markdown/compare/v1.3.0...HEAD
+[Unreleased]: https://github.com/sdejongh/jsi-markdown/compare/v1.3.1...HEAD
+[1.3.1]: https://github.com/sdejongh/jsi-markdown/compare/v1.3.0...v1.3.1
 [1.3.0]: https://github.com/sdejongh/jsi-markdown/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/sdejongh/jsi-markdown/compare/v1.1.1...v1.2.0
 [1.1.1]: https://github.com/sdejongh/jsi-markdown/compare/v1.1.0...v1.1.1
