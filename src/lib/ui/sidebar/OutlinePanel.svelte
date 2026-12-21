@@ -1,12 +1,16 @@
 <script lang="ts">
+  import { tick } from "svelte";
+  import { executeCommand } from "../../core/commands.svelte";
   import { documents } from "../../core/documents.svelte";
   import { editorBridge } from "../../core/editor-bridge";
   import type { OutlineItem } from "../../core/types";
   import { uiState } from "../../core/ui-state.svelte";
   import { t } from "../../i18n/index.svelte";
   import { extractOutline } from "../../markdown";
-  import { ListTree } from "../icons";
-  import { currentSection } from "../outline";
+  import { ChevronRight, ChevronsDownUp, ChevronsUpDown, ListTree } from "../icons";
+  import IconButton from "../kit/IconButton.svelte";
+  import { currentSection, hasChildren, nearestVisibleRow, visibleRows } from "../outline";
+  import { treeKeyAction } from "../tree-nav";
 
   const doc = $derived(documents.active);
   let items = $state.raw<OutlineItem[]>([]);
@@ -39,7 +43,13 @@
   });
 
   const minLevel = $derived(items.reduce((min, item) => Math.min(min, item.level), 6));
-  const current = $derived(uiState.cursor ? currentSection(items, uiState.cursor.line) : -1);
+  const docId = $derived(doc?.id ?? "");
+  const rows = $derived(visibleRows(items, (item) => uiState.isOutlineCollapsed(docId, item.id)));
+  const anyParent = $derived(items.some((_, index) => hasChildren(items, index)));
+  const currentItem = $derived(uiState.cursor ? currentSection(items, uiState.cursor.line) : -1);
+  // The current section, or its collapsed ancestor when it is folded away.
+  const current = $derived(nearestVisibleRow(rows, items, currentItem));
+  const tabbable = $derived(Math.max(0, current));
 
   // Keep the current section visible.
   $effect(() => {
@@ -53,37 +63,84 @@
     bridge?.focus();
   }
 
+  async function focusRow(index: number) {
+    await tick();
+    list?.querySelector<HTMLElement>(`[data-index="${index}"]`)?.focus();
+  }
+
+  /** Fold or unfold one heading; folding moves focus to it when it was inside the hidden part. */
+  function toggle(item: OutlineItem, rowIndex: number) {
+    uiState.toggleOutlineHeading(docId, item.id);
+    void focusRow(rowIndex);
+  }
+
   function onkeydown(event: KeyboardEvent) {
-    const target = event.target as HTMLElement;
+    const target = (event.target as HTMLElement).closest<HTMLElement>("[data-index]");
+    if (!target) return;
     const index = Number(target.dataset.index ?? -1);
-    let next = -1;
-    if (event.key === "ArrowDown") next = Math.min(items.length - 1, index + 1);
-    else if (event.key === "ArrowUp") next = Math.max(0, index - 1);
-    else if (event.key === "Home") next = 0;
-    else if (event.key === "End") next = items.length - 1;
-    if (next < 0) return;
+    const action = treeKeyAction(rows, index, event.key);
+    if (!action) return;
     event.preventDefault();
-    list?.querySelector<HTMLElement>(`[data-index="${next}"]`)?.focus();
+    const row = rows[action.index];
+    if (action.type === "focus") void focusRow(action.index);
+    else if (action.type === "expand" || action.type === "collapse") toggle(items[row.item], action.index);
+    else reveal(items[row.item]);
   }
 </script>
 
 {#if items.length}
-  <ul bind:this={list} class="outline" aria-label={t("ui.outline.label")}>
-    {#each items as item, index (index)}
-      <li>
-        <button
-          type="button"
-          class="item level-{item.level}"
-          class:current={index === current}
-          aria-current={index === current ? "location" : undefined}
-          data-index={index}
-          tabindex={index === Math.max(0, current) ? 0 : -1}
-          style:padding-left="{0.625 + (item.level - minLevel) * 0.875}rem"
-          onclick={() => reveal(item)}
-          {onkeydown}
+  <div class="header">
+    <span class="title">{t("ui.sidebar.outline")}</span>
+    <div class="tools">
+      <IconButton
+        icon={ChevronsUpDown}
+        size="sm"
+        label={t("ui.outline.expandAll")}
+        command="view.expandOutline"
+        disabled={!anyParent}
+        onclick={() => void executeCommand("view.expandOutline")}
+      />
+      <IconButton
+        icon={ChevronsDownUp}
+        size="sm"
+        label={t("ui.outline.collapseAll")}
+        command="view.collapseOutline"
+        disabled={!anyParent}
+        onclick={() => void executeCommand("view.collapseOutline")}
+      />
+    </div>
+  </div>
+  <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
+  <ul bind:this={list} class="outline" role="tree" aria-label={t("ui.outline.label")} {onkeydown}>
+    {#each rows as row, index (row.item)}
+      {@const item = items[row.item]}
+      <li
+        class="item level-{item.level}"
+        class:current={index === current}
+        role="treeitem"
+        aria-selected="false"
+        aria-level={item.level - minLevel + 1}
+        aria-expanded={row.node.isDir ? row.node.expanded : undefined}
+        aria-current={index === current ? "location" : undefined}
+        data-index={index}
+        tabindex={index === tabbable ? 0 : -1}
+        style:padding-left="{0.25 + (item.level - minLevel) * 0.875}rem"
+        onclick={() => reveal(item)}
+        onkeydown={() => {}}
+      >
+        <span
+          class="twisty"
+          class:open={row.node.isDir && row.node.expanded}
+          aria-hidden="true"
+          onclick={(event) => {
+            if (!row.node.isDir) return;
+            event.stopPropagation();
+            toggle(item, index);
+          }}
         >
-          {item.text}
-        </button>
+          {#if row.node.isDir}<ChevronRight strokeWidth={2} />{/if}
+        </span>
+        <span class="text">{item.text}</span>
       </li>
     {/each}
   </ul>
@@ -95,29 +152,52 @@
 {/if}
 
 <style>
+  .header {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    height: 1.875rem;
+    padding: 0 var(--space-1) 0 var(--space-3);
+    flex: none;
+  }
+  .title {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--color-text-muted);
+    font-size: var(--font-size-xs);
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+  .tools {
+    display: flex;
+  }
   .outline {
     flex: 1;
     min-height: 0;
     overflow: auto;
     margin: 0;
-    padding: var(--space-1) var(--space-1) var(--space-3);
+    padding: 0 var(--space-1) var(--space-3);
     list-style: none;
   }
   .item {
     position: relative;
-    display: block;
-    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
     min-height: 1.625rem;
-    padding: 0.25rem var(--space-2);
-    border: 0;
+    padding-top: 0.125rem;
+    padding-bottom: 0.125rem;
+    padding-right: var(--space-2);
     border-radius: var(--radius-sm);
-    background: transparent;
     color: var(--color-text-muted);
     font-size: var(--font-size-md);
     line-height: 1.35;
-    text-align: left;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    cursor: default;
+    user-select: none;
     white-space: nowrap;
   }
   .item:hover {
@@ -147,6 +227,27 @@
   }
   .item:focus-visible {
     outline-offset: -2px;
+  }
+  .text {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .twisty {
+    display: grid;
+    place-items: center;
+    align-self: stretch;
+    width: 0.875rem;
+    flex: none;
+    color: var(--color-text-faint);
+    transition: transform var(--duration-fast) var(--ease-out);
+  }
+  .twisty.open {
+    transform: rotate(90deg);
+  }
+  .twisty :global(svg) {
+    width: 0.75rem;
+    height: 0.75rem;
   }
   .empty {
     display: flex;

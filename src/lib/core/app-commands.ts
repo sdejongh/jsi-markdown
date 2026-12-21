@@ -118,6 +118,26 @@ export function registerCoreCommands(): () => void {
     },
     { id: "view.showFiles", title: "core.cmd.view.showFiles", category: "view", run: () => showPanel("files") },
     { id: "view.showOutline", title: "core.cmd.view.showOutline", category: "view", run: () => showPanel("outline") },
+    {
+      id: "view.collapseOutline",
+      title: "core.cmd.view.collapseOutline",
+      category: "view",
+      enabled: hasDoc,
+      run: () => {
+        const id = documents.active?.id;
+        if (id) uiState.setOutlineCollapsed(id, true);
+      },
+    },
+    {
+      id: "view.expandOutline",
+      title: "core.cmd.view.expandOutline",
+      category: "view",
+      enabled: hasDoc,
+      run: () => {
+        const id = documents.active?.id;
+        if (id) uiState.setOutlineCollapsed(id, false);
+      },
+    },
     { id: "view.showSearch", title: "core.cmd.view.showSearch", category: "view", run: () => showPanel("search") },
     {
       id: "view.toggleStatusBar",

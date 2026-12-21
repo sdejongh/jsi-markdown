@@ -24,6 +24,8 @@ export default {
   "cmd.view.toggleSidebar": "Affichage : afficher/masquer la barre latérale",
   "cmd.view.showFiles": "Affichage : fichiers",
   "cmd.view.showOutline": "Affichage : plan du document",
+  "cmd.view.collapseOutline": "Affichage : replier tout le plan",
+  "cmd.view.expandOutline": "Affichage : déplier tout le plan",
   "cmd.view.showSearch": "Affichage : rechercher dans les fichiers",
   "cmd.view.toggleStatusBar": "Affichage : afficher/masquer la barre d'état",
   "cmd.view.toggleToolbar": "Affichage : afficher/masquer la barre de mise en forme",

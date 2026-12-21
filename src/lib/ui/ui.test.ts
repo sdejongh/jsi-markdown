@@ -3,7 +3,8 @@ import { fuzzyMatch, highlightSegments, rankItems } from "./fuzzy";
 import { textStats } from "./text-stats";
 import { flattenTree, treeKeyAction, typeAheadIndex, type TreeLike } from "./tree-nav";
 import { allKeys } from "../i18n/index.svelte";
-import { currentSection } from "./outline";
+import { currentSection, hasChildren, nearestVisibleRow, visibleRows } from "./outline";
+import { isFoldCollapsed } from "../core/ui-state.svelte";
 
 describe("fuzzyMatch", () => {
   it("matches characters in order and rejects others", () => {
@@ -109,6 +110,61 @@ describe("outline", () => {
     expect(currentSection(items, 6)).toBe(1);
     expect(currentSection(items, 100)).toBe(2);
     expect(currentSection([], 3)).toBe(-1);
+  });
+
+  const mk = (levels: number[]) => levels.map((level, i) => ({ level, text: `H${i}`, line: i * 2, id: `h${i}` }));
+
+  it("detects children, including skipped levels", () => {
+    const items = mk([1, 3, 2, 1]);
+    expect(hasChildren(items, 0)).toBe(true); // h1 -> h3
+    expect(hasChildren(items, 1)).toBe(false);
+    expect(hasChildren(items, 2)).toBe(false);
+    expect(hasChildren(items, 3)).toBe(false); // last item
+  });
+
+  it("builds visible rows with parents and hides all descendants", () => {
+    const items = mk([1, 2, 3, 2, 1, 2]);
+    const all = visibleRows(items, () => false);
+    expect(all.map((r) => r.item)).toEqual([0, 1, 2, 3, 4, 5]);
+    expect(all.map((r) => r.parent)).toEqual([-1, 0, 1, 0, -1, 4]);
+    expect(all.map((r) => r.node.isDir)).toEqual([true, true, false, false, true, false]);
+    const folded = visibleRows(items, (i) => i.id === "h0");
+    expect(folded.map((r) => r.item)).toEqual([0, 4, 5]);
+    expect(folded[0].node.expanded).toBe(false);
+    expect(folded.map((r) => r.parent)).toEqual([-1, -1, 1]);
+    // A collapsed grandchild does not matter while its ancestor is collapsed.
+    const both = visibleRows(items, (i) => i.id === "h0" || i.id === "h1");
+    expect(both.map((r) => r.item)).toEqual([0, 4, 5]);
+    // Only the grandchild's parent collapsed: h2 hidden, h3 visible.
+    expect(visibleRows(items, (i) => i.id === "h1").map((r) => r.item)).toEqual([0, 1, 3, 4, 5]);
+  });
+
+  it("handles skipped levels and documents starting deeper", () => {
+    const skipped = visibleRows(mk([1, 3, 3]), (i) => i.id === "h0");
+    expect(skipped.map((r) => r.item)).toEqual([0]);
+    const deeper = visibleRows(mk([3, 1, 2]), () => true);
+    expect(deeper.map((r) => r.item)).toEqual([0, 1]);
+    expect(deeper.map((r) => r.parent)).toEqual([-1, -1]);
+    expect(deeper[0].node.isDir).toBe(false);
+    expect(deeper[0].node.expanded).toBe(true); // leaves are never "collapsed"
+  });
+
+  it("finds the nearest visible row", () => {
+    const items = mk([1, 2, 3, 1, 2]);
+    const rows = visibleRows(items, (i) => i.id === "h0");
+    expect(rows.map((r) => r.item)).toEqual([0, 3, 4]);
+    expect(nearestVisibleRow(rows, items, 0)).toBe(0);
+    expect(nearestVisibleRow(rows, items, 2)).toBe(0); // hidden: its collapsed ancestor
+    expect(nearestVisibleRow(rows, items, 4)).toBe(2);
+    expect(nearestVisibleRow(rows, items, -1)).toBe(-1);
+  });
+
+  it("applies the fold XOR rule", () => {
+    expect(isFoldCollapsed(undefined, "a")).toBe(false);
+    expect(isFoldCollapsed({ collapsedByDefault: false, toggled: ["a"] }, "a")).toBe(true);
+    expect(isFoldCollapsed({ collapsedByDefault: true, toggled: [] }, "a")).toBe(true);
+    expect(isFoldCollapsed({ collapsedByDefault: true, toggled: ["a"] }, "a")).toBe(false);
+    expect(isFoldCollapsed({ collapsedByDefault: true, toggled: ["a"] }, "b")).toBe(true);
   });
 });
 

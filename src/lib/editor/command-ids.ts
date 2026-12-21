@@ -115,6 +115,8 @@ export const CORE_COMMAND_IDS = [
   "view.toggleSidebar",
   "view.showFiles",
   "view.showOutline",
+  "view.collapseOutline",
+  "view.expandOutline",
   "view.showSearch",
   "view.toggleStatusBar",
   "view.toggleToolbar",

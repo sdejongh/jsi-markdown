@@ -126,6 +126,8 @@ export default {
 
   // Outline panel
   "outline.label": "Plan du document",
+  "outline.collapseAll": "Tout replier",
+  "outline.expandAll": "Tout déplier",
   "outline.empty": "Ce document n’a pas encore de titres.",
   "outline.noDocument": "Ouvrez un document pour afficher son plan.",
 

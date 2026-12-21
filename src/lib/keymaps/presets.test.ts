@@ -25,7 +25,7 @@ describe("preset tables", () => {
   it("bind every command of the default preset except the documented ones", () => {
     const unbound = [...presetDefaults("vscode", "linux")].filter(([, keys]) => !keys.length).map(([id]) => id);
     expect(unbound.sort()).toEqual(
-      ["app.about", "app.mcp.toggle", "export.docx", "export.epub", "export.html", "export.odt", "export.pdf"].sort(),
+      ["app.about", "app.mcp.toggle", "view.collapseOutline", "view.expandOutline", "export.docx", "export.epub", "export.html", "export.odt", "export.pdf"].sort(),
     );
   });
 

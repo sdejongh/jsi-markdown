@@ -96,6 +96,8 @@ export const VSCODE: PresetTable = {
   "view.toggleSidebar": ["mod+b"],
   "view.showFiles": ["mod+shift+e"],
   "view.showOutline": ["mod+shift+o"],
+  "view.collapseOutline": [],
+  "view.expandOutline": [],
   "view.showSearch": ["mod+shift+f"],
   "view.toggleStatusBar": ["mod+k b"],
   "view.toggleToolbar": ["mod+k t"],
@@ -272,6 +274,8 @@ export const EMACS: PresetTable = {
   "view.toggleStatusBar": [], // M-x
   "view.toggleToolbar": [], // M-x
   "view.toggleZen": [], // M-x
+  "view.collapseOutline": [], // M-x
+  "view.expandOutline": [], // M-x
   "view.nextTab": ["ctrl+x right"],
   "view.previousTab": ["ctrl+x left"],
   "view.zoomIn": ["ctrl+x ctrl+=", "ctrl+x ctrl+plus"],

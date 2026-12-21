@@ -83,3 +83,4 @@ export { default as Loader } from "@lucide/svelte/icons/loader-circle";
 export { default as CircleX } from "@lucide/svelte/icons/circle-x";
 export type { LucideIcon as IconComponent } from "@lucide/svelte";
 export { default as ChevronsDownUp } from "@lucide/svelte/icons/chevrons-down-up";
+export { default as ChevronsUpDown } from "@lucide/svelte/icons/chevrons-up-down";

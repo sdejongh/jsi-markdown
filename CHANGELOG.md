@@ -9,6 +9,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Added
 
 - Six render themes for the preview and exports: Report (numbered sections), Typewriter, Gruvbox, Catppuccin, Tokyo Night and High Contrast.
+- The outline panel folds headings that have sub-headings, with commands and buttons to collapse or expand everything at once.
 
 ## [1.2.0] - 2026-12-20
 

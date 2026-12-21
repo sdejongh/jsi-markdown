@@ -24,6 +24,8 @@ export default {
   "cmd.view.toggleSidebar": "View: Toggle Sidebar",
   "cmd.view.showFiles": "View: Show Files",
   "cmd.view.showOutline": "View: Show Outline",
+  "cmd.view.collapseOutline": "View: Collapse All Outline Headings",
+  "cmd.view.expandOutline": "View: Expand All Outline Headings",
   "cmd.view.showSearch": "View: Search in Files",
   "cmd.view.toggleStatusBar": "View: Toggle Status Bar",
   "cmd.view.toggleToolbar": "View: Toggle Formatting Toolbar",

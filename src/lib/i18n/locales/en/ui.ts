@@ -126,6 +126,8 @@ export default {
 
   // Outline panel
   "outline.label": "Document outline",
+  "outline.collapseAll": "Collapse all",
+  "outline.expandAll": "Expand all",
   "outline.empty": "This document has no headings yet.",
   "outline.noDocument": "Open a document to see its outline.",
 
