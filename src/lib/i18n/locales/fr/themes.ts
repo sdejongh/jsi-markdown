@@ -1,11 +1,17 @@
 export default {
   github: "L'apparence Markdown familière de GitHub, clair et sombre.",
   clean: "Style sans empattement moderne et aéré pour la documentation.",
+  report: "Rapport professionnel : sections numérotées, titres accentués, tableaux nets.",
   academic: "Article composé : empattements, texte justifié, tableaux sobres.",
   book: "Lecture longue : corps à empattements, interligne généreux, titres de chapitre.",
   newsprint: "Papier chaud et typographie éditoriale.",
+  typewriter: "Manuscrit dactylographié : chasse fixe sur papier, titres soulignés.",
   solarized: "La palette Solarized, clair et sombre.",
+  gruvbox: "Palette Gruvbox rétro et chaleureuse, clair et sombre.",
+  catppuccin: "Palette Catppuccin aux pastels doux, Latte et Mocha.",
+  tokyoNight: "Tokyo Night : accents néon froids, jour et nuit.",
   nord: "Palette Nord froide et sobre (sombre).",
   dracula: "Palette Dracula vive en violet, rose et cyan (sombre).",
   terminal: "Vert phosphore monospace sur noir, hacker avec goût (sombre).",
+  highContrast: "Lisibilité maximale : noir et blanc purs, contours marqués.",
 } satisfies Record<string, string>;

@@ -23,7 +23,7 @@ JSI Markdown is a desktop Markdown editor for Linux, Windows and macOS. It is bu
 
 **Render themes**
 
-- Nine themes for the preview and exports: GitHub, Clean, Academic, Book, Newsprint, Solarized, Nord, Dracula and Terminal.
+- Fifteen themes for the preview and exports: GitHub, Clean, Report, Academic, Book, Newsprint, Typewriter, Solarized, Gruvbox, Catppuccin, Tokyo Night, Nord, Dracula, Terminal and High Contrast.
 - Custom CSS on top of the selected theme.
 
 **Export**
