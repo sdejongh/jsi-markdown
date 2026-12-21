@@ -24,6 +24,7 @@ vi.mock("../themes", () => ({
 import { registerCommands } from "../core/commands.svelte";
 import { documents } from "../core/documents.svelte";
 import { registerEditorBridge, type EditorBridge } from "../core/editor-bridge";
+import { on } from "../core/events";
 import { defaultSettings, settings } from "../core/settings.svelte";
 import type { TextEdit } from "../core/types";
 import { exportDocument } from "../export";
@@ -249,8 +250,13 @@ describe("documents owned by the editor", () => {
     await call("insert_text", { text: "two" });
     expect(editor.texts.get(doc.id)).toBe("line one\nline two\nline 3");
 
+    // go_to_line also asks the preview to follow (reading mode), with a 0-based line.
+    const reveals: { docId: string; line: number }[] = [];
+    const offReveal = on("preview:reveal", (payload) => reveals.push(payload));
     await call("go_to_line", { line: 3 });
+    offReveal();
     expect(editor.selections.get(doc.id)).toEqual({ from: 18, to: 18 });
+    expect(reveals).toEqual([{ docId: doc.id, line: 2 }]);
     expect(await callError("set_selection", { start_line: 1, start_column: 99 })).toMatch(/maximum column 9/);
 
     editor.applied = [];

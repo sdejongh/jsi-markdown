@@ -18,6 +18,7 @@
   import { tick } from "svelte";
   import { documents } from "../../core/documents.svelte";
   import { editorBridge } from "../../core/editor-bridge";
+  import { emit } from "../../core/events";
   import { basename, dirname } from "../../core/paths";
   import type { SearchMatch } from "../../core/types";
   import { workspace } from "../../core/workspace.svelte";
@@ -124,6 +125,8 @@
     }
     bridge.setSelection(offset + match.column, offset + match.column + match.length, doc.id);
     bridge.focus();
+    // The editor is hidden in reading mode: the preview has to follow by itself.
+    emit("preview:reveal", { docId: doc.id, line: match.line - 1 });
   }
 
   function onListKeydown(event: KeyboardEvent) {

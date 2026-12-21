@@ -8,6 +8,13 @@ export interface AppEvents {
   "editor:scroll": { docId: string; line: number };
   /** The preview scrolled; `line` is the fractional 0-based source line at its top. */
   "preview:scroll": { docId: string; line: number };
+  /**
+   * Bring a 0-based source line to the top of the preview. An explicit jump (outline
+   * panel, search result, MCP `go_to_line`), not scroll sync: it only applies when the
+   * preview is the sole view of the document (reading mode), where moving the hidden
+   * editor shows nothing. Emit it once the document is the active one.
+   */
+  "preview:reveal": { docId: string; line: number };
   /** A document was written to disk. */
   "document:saved": { docId: string; path: string };
   /** A document was opened or created. */

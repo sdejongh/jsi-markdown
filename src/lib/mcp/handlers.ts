@@ -12,6 +12,7 @@ import { tick } from "svelte";
 import { getCommand, isCommandEnabled, listCommands, executeCommand, type CommandCategory } from "../core/commands.svelte";
 import { documents, type Doc } from "../core/documents.svelte";
 import { editorBridge } from "../core/editor-bridge";
+import { emit } from "../core/events";
 import { basename, dirname, isAbsolute, isMarkdownPath } from "../core/paths";
 import { settings } from "../core/settings.svelte";
 import type { ExportFormat, PdfOptions, ViewMode } from "../core/types";
@@ -535,6 +536,8 @@ export function createHandlers(options: HandlerOptions = {}): Record<string, Bri
       if (!bridge) fail("The editor is not ready.");
       await activate(doc);
       bridge.setSelection(starts[line - 1], starts[line - 1], doc.id);
+      // The editor is hidden in reading mode: the preview has to follow by itself.
+      emit("preview:reveal", { docId: doc.id, line: line - 1 });
       return { document_id: doc.id, line };
     },
 

@@ -3,6 +3,7 @@
   import { executeCommand } from "../../core/commands.svelte";
   import { documents } from "../../core/documents.svelte";
   import { editorBridge } from "../../core/editor-bridge";
+  import { emit } from "../../core/events";
   import type { OutlineItem } from "../../core/types";
   import { uiState } from "../../core/ui-state.svelte";
   import { t } from "../../i18n/index.svelte";
@@ -61,6 +62,8 @@
     const bridge = editorBridge();
     bridge?.revealLine(item.line + 1);
     bridge?.focus();
+    // The editor is hidden in reading mode: the preview has to follow by itself.
+    if (doc) emit("preview:reveal", { docId: doc.id, line: item.line });
   }
 
   async function focusRow(index: number) {

@@ -16,7 +16,16 @@
   import { loadThemeCss, themeBackground } from "../themes";
   import { enhance, getBaseCss, optionsFromSettings, renderMarkdown } from "./index";
   import { scopeCss } from "./scope-css";
-  import { collectAnchors, lineAt, topOfLine, type LineAnchor } from "./scroll-map";
+  import {
+    collectAnchors,
+    lineAt,
+    lineElement,
+    positionAt,
+    topOfLine,
+    topOfPosition,
+    type LineAnchor,
+    type ScrollPosition,
+  } from "./scroll-map";
 
   const SCOPE = ".jsi-preview";
 
@@ -59,7 +68,14 @@
   let renderedDocId: string | null = null;
   let anchors: LineAnchor[] | null = null;
   let muteScroll = false;
-  const savedScroll = new Map<string, number>();
+  /** Where each document was left, relative to a source line: pixels alone do not survive a re-render. */
+  const savedScroll = new Map<string, ScrollPosition>();
+  /** A `preview:reveal` received before its document was rendered. */
+  let pendingReveal: { docId: string; line: number } | null = null;
+  /** `seq` of the render whose diagrams are still being drawn (0: none). */
+  let enhancingSeq = 0;
+  /** The last programmatic scroll made while they were: its target moves when they come in. */
+  let unsettled: { docId: string; top: number; aim: () => void } | null = null;
 
   function makeResolver(docPath: string | null) {
     const dir = docPath ? dirname(docPath) : null;
@@ -100,6 +116,10 @@
 
     muteScroll = true;
     const first = renderedDocId !== docId;
+    // The article still shows the document we are leaving: remember where it was left.
+    if (first && renderedDocId && root) {
+      savedScroll.set(renderedDocId, positionAt(collectAnchors(article, root), root.scrollTop));
+    }
     morphdom(article, `<article>${result.html}</article>`, {
       childrenOnly: true,
       onBeforeElUpdated(from, to) {
@@ -119,11 +139,59 @@
     lastRenderMs = performance.now() - started; // parse + sanitise + DOM patch
     renderedDocId = docId;
     anchors = null;
-    if (first && root) root.scrollTop = savedScroll.get(docId) ?? 0;
+    enhancingSeq = mySeq;
+    unsettled = null;
+    if (first) {
+      const position = savedScroll.get(docId) ?? { line: null, offset: 0 };
+      aim(docId, () => {
+        if (root) root.scrollTop = topOfPosition(getAnchors(), position);
+      });
+    }
+    // A jump requested while this document was loading wins over the restored position.
+    const pending = pendingReveal?.docId === docId ? pendingReveal.line : null;
+    pendingReveal = null;
+    if (pending !== null) revealLine(docId, pending);
     requestAnimationFrame(() => requestAnimationFrame(() => (muteScroll = false)));
 
-    await enhance(article, { theme });
-    anchors = null;
+    try {
+      await enhance(article, { theme });
+    } finally {
+      anchors = null;
+      if (enhancingSeq === mySeq) {
+        enhancingSeq = 0;
+        // Diagrams drawn above the target have moved it: aim again, unless the user scrolled
+        // or switched documents in the meantime.
+        const last = takeUnsettled();
+        if (last && last.docId === docId && documents.activeId === docId && root?.scrollTop === last.top) {
+          last.aim();
+          ignoreOwnScroll(last.top);
+        }
+      }
+    }
+  }
+
+  function takeUnsettled(): typeof unsettled {
+    const last = unsettled;
+    unsettled = null;
+    return last;
+  }
+
+  /** Run a programmatic scroll, and remember it while diagrams that can move its target are pending. */
+  function aim(docId: string, scroll: () => void): void {
+    scroll();
+    unsettled = enhancingSeq && root ? { docId, top: root.scrollTop, aim: scroll } : null;
+  }
+
+  /** Scroll a 0-based source line of the rendered document to the top of the view. */
+  function revealLine(docId: string, line: number): void {
+    aim(docId, () => {
+      if (!root || !article) return;
+      // Leave 1rem above the target (it follows the UI zoom) instead of gluing it to the edge.
+      const margin = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+      const el = lineElement(article, line);
+      if (el) root.scrollTop += el.getBoundingClientRect().top - root.getBoundingClientRect().top - margin;
+      else root.scrollTop = topOfLine(getAnchors(), line) - margin;
+    });
   }
 
   $effect(() => {
@@ -166,9 +234,16 @@
     return anchors ?? [];
   }
 
+  /** Keep the scroll event of a programmatic scroll (from position `before`) out of scroll sync. */
+  function ignoreOwnScroll(before: number): void {
+    if (!root || Math.abs(root.scrollTop - before) < 1) return;
+    suppress = root.scrollTop;
+    clearTimeout(suppressTimer);
+    suppressTimer = setTimeout(() => (suppress = null), 150);
+  }
+
   function onScroll(): void {
     if (!root || !doc) return;
-    savedScroll.set(doc.id, root.scrollTop);
     if (muteScroll || !settings.value.preview.scrollSync) return;
     if (suppress !== null) {
       const expected = suppress;
@@ -189,14 +264,20 @@
       if (!root || !doc || docId !== doc.id || !settings.value.preview.scrollSync) return;
       const before = root.scrollTop;
       root.scrollTop = topOfLine(getAnchors(), line);
-      if (Math.abs(root.scrollTop - before) >= 1) {
-        suppress = root.scrollTop;
-        clearTimeout(suppressTimer);
-        suppressTimer = setTimeout(() => (suppress = null), 150);
-      }
+      ignoreOwnScroll(before);
+    });
+    // An explicit jump (outline panel, search result, MCP). Only in reading mode: in the other
+    // modes the editor is visible and moves itself, and the preview follows it through scroll sync.
+    const offReveal = on("preview:reveal", ({ docId, line }) => {
+      pendingReveal = null;
+      if (!doc || docId !== doc.id || settings.value.layout.viewMode !== "preview") return;
+      // A document that was just opened or activated is not rendered yet: `renderNow` applies it.
+      if (renderedDocId !== docId) pendingReveal = { docId, line };
+      else revealLine(docId, line);
     });
     return () => {
       off();
+      offReveal();
       clearTimeout(suppressTimer);
     };
   });

@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Fixed
+
+- In reading mode, clicking a heading in the outline panel scrolls the document to that heading ([#1](https://github.com/sdejongh/jsi-markdown/issues/1)). Opening a search result and the MCP `go_to_line` tool scroll the reading view too.
+- Switching back to a tab restores the preview where it was left when the document contains Mermaid diagrams; the position could be off by the height of the diagrams above it.
+
 ## [1.3.0] - 2026-12-21
 
 ### Added
